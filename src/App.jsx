@@ -68,6 +68,7 @@ const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboar
 const ClassroomDetail = lazy(() => import('./components/teacher/ClassroomDetail.jsx'));
 
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import authService from './services/authService.js';
 import { Capacitor } from '@capacitor/core';
 import { fetchAndStoreRegion, captureSignupSource } from './utils/analytics.js';
 
@@ -220,6 +221,9 @@ const NavigationController = () => {
         if (window.clarity) window.clarity('set', 'test_variant', variant);
         if (window.gtag) window.gtag('set', 'user_properties', { test_variant: variant });
     }
+
+    // The screen the student is on, for Admin → User Analytics
+    authService.trackScreen?.(location.pathname + location.search);
 
     // Don't save transient pages like login or loading
     const skipSave = ['/login', '/signup', '/loading'].includes(location.pathname);

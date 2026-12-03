@@ -15,6 +15,7 @@ const GROUPS = [
   { id: 'running', label: 'Trial running' },
   { id: 'pro', label: 'Bought Pro' },
   { id: 'all', label: 'All' },
+  { id: 'clock', label: 'Clock started, no lesson yet' },
 ];
 
 const Tile = ({ label, value, sub, active, onClick }) => (
@@ -43,7 +44,12 @@ export default function TrialStudentsPanel() {
   const exportCsv = () => {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [['Name', 'Phone', 'Guest', 'Class', 'Trial started', 'Trial ended', 'Ended by', 'Lessons played', 'Last active', 'Can get push', 'Day-1 push', 'Day-4 push'].map(esc).join(',')];
+    if (state === 'clock') lines[0] = ['Name', 'Phone', 'Guest', 'Class', 'Clock started', 'Hours left', 'Clock stopped', 'Last active', 'Can get push'].map(esc).join(',');
     for (const r of list) {
+      if (state === 'clock') {
+        lines.push([r.name, r.phone || (r.typedPhone ? `${r.typedPhone} (not verified)` : ''), r.isGuest ? 'yes' : 'no', r.classLevel, when(r.clockStartedAt), r.hoursLeft, r.clockHeld ? 'yes' : 'no', when(r.lastActiveAt), r.canGetPush ? 'yes' : 'no'].map(esc).join(','));
+        continue;
+      }
       lines.push([r.name, r.phone || (r.typedPhone ? `${r.typedPhone} (not verified)` : ''), r.isGuest ? 'yes' : 'no', r.classLevel, when(r.trialStartedAt), when(r.endedAt),
         r.endReason === 'lessons' ? 'lesson limit' : r.endReason === 'time' ? 'time' : '', r.lessonsUsed, when(r.lastActiveAt), r.canGetPush ? 'yes' : 'no', when(r.pushes.day1), when(r.pushes.day4)].map(esc).join(','));
     }
@@ -64,11 +70,14 @@ export default function TrialStudentsPanel() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
         <Tile label="Trial over, no Pro" value={s?.ended} sub={s ? `${s.endedByTime} by time · ${s.endedByLessons} by lessons` : ''} active={state === 'ended'} onClick={() => setState('ended')} />
         <Tile label="Trial running" value={s?.running} active={state === 'running'} onClick={() => setState('running')} />
-        <Tile label="Bought Pro" value={s?.pro} sub={s?.started ? `${Math.round((s.pro / s.started) * 100)}% of trials` : ''} active={state === 'pro'} onClick={() => setState('pro')} />
-        <Tile label="Started a trial" value={s?.started} active={state === 'all'} onClick={() => setState('all')} />
+        <Tile label="Bought Pro" value={s?.pro} sub={s?.started ? `${Math.round((s.pro / s.started) * 100)}% of those who played` : ''} active={state === 'pro'} onClick={() => setState('pro')} />
+        {/* The clock starts when they open the app, so everyone with a running or stopped clock has started the trial */}
+        <Tile label="Started a trial" value={s?.total ?? s?.started} sub={s?.total != null ? `${s.started} played a lesson · ${s.clockOnly} only opened` : ''} active={state === 'all'} onClick={() => setState('all')} />
+        {/* Opened the app (the countdown started) but never played a lesson: the clock stops at half the trial */}
+        <Tile label="Clock started, no lesson yet" value={s?.clockOnly} sub={s?.clockHeld != null ? `${s.clockHeld} stopped at ${Math.round((s.trialHours ?? 48) / 2)}h left` : ''} active={state === 'clock'} onClick={() => setState('clock')} />
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -101,7 +110,12 @@ export default function TrialStudentsPanel() {
                   {r.phone || (r.typedPhone ? <span>{r.typedPhone} <span className="text-gray-400">(not verified)</span></span> : '—')}
                 </td>
                 <td className="p-3 text-xs text-gray-600">
-                  Started {when(r.trialStartedAt)}
+                  {r.group === 'clock' ? (
+                    <>
+                      Clock started {when(r.clockStartedAt)}
+                      <span className={`block font-bold ${r.clockHeld ? 'text-amber-700' : 'text-green-700'}`}>{r.clockHeld ? `Stopped at ${r.hoursLeft}h left` : `${r.hoursLeft}h left`}</span>
+                    </>
+                  ) : <>Started {when(r.trialStartedAt)}</>}
                   {r.endedAt && <span className="block font-bold text-gray-800">Ended {ago(r.endedAt)}{r.endReason === 'lessons' ? ' (lesson limit)' : ''}</span>}
                   {r.group === 'running' && r.trialEndsAt && <span className="block font-bold text-green-700">Ends {when(r.trialEndsAt)}</span>}
                 </td>

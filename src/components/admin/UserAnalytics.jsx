@@ -272,20 +272,48 @@ const UserAnalytics = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
+  // The table is paged, searched, filtered and sorted on the server: only the page on screen is loaded
+  const [totalMatched, setTotalMatched] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [filterOptions, setFilterOptions] = useState({ schools: [], grades: [] });
+  const [tableLoading, setTableLoading] = useState(false);
+  const [builtAt, setBuiltAt] = useState('');
+  const firstLoadRef = useRef(true);
+  const queryParams = () => ({
+    page: currentPage,
+    pageSize: itemsPerPage,
+    search: appliedFilters.search.trim(),
+    type: appliedFilters.type,
+    role: appliedFilters.role,
+    grade: appliedFilters.grade,
+    school: appliedFilters.school,
+    accuracy: appliedFilters.accuracy,
+    platform: appliedFilters.platform,
+    sort: sortField,
+    dir: sortDirection,
+  });
+
   useEffect(() => {
     fetchAnalyticsData();
-  }, []);
+  }, [currentPage, appliedFilters, sortField, sortDirection]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchAnalyticsData = async (forceRefresh = false) => {
     try {
-      setLoading(true);
+      // The whole screen waits only the first time; after that just the table shows it is loading
+      if (firstLoadRef.current) setLoading(true); else setTableLoading(true);
       setError('');
-      const params = forceRefresh ? { refresh: 'true' } : {};
+      const params = { ...queryParams(), ...(forceRefresh ? { refresh: 'true' } : {}) };
       const response = await authService.getUsersAnalytics({ params });
       if (response.data && response.data.success) {
         setStats(response.data.stats || {});
         setChartsData(response.data.chartsData || {});
         setUsers(response.data.users || []);
+        setTotalMatched(response.data.total ?? (response.data.users || []).length);
+        setTotalPages(response.data.pages || 1);
+        if (response.data.page && response.data.page !== currentPage) setCurrentPage(response.data.page);
+        setFilterOptions(response.data.options || { schools: [], grades: [] });
+        setBuiltAt(response.data.builtAt || '');
+        firstLoadRef.current = false;
       } else {
         setError('Failed to load tracking data');
       }
@@ -300,6 +328,7 @@ const UserAnalytics = () => {
       }
     } finally {
       setLoading(false);
+      setTableLoading(false);
     }
   };
   const skipSchoolFetchRef = useRef(false);
@@ -440,11 +469,20 @@ const UserAnalytics = () => {
     }
   };
 
+  // userId -> { chaptersProgress, whatsappNudges } (or { loading } / { error }), fetched when a row is opened
+  const [progressById, setProgressById] = useState({});
   const handleToggleRow = (userId) => {
+    const opening = !expandedUsers[userId];
     setExpandedUsers(prev => ({
       ...prev,
       [userId]: !prev[userId]
     }));
+    if (opening && !progressById[userId]?.chaptersProgress) {
+      setProgressById((p) => ({ ...p, [userId]: { loading: true } }));
+      authService.getUserProgressDetail(userId)
+        .then((r) => setProgressById((p) => ({ ...p, [userId]: { chaptersProgress: r.data?.chaptersProgress || [], whatsappNudges: r.data?.whatsappNudges || {} } })))
+        .catch(() => setProgressById((p) => ({ ...p, [userId]: { error: true } })));
+    }
   };
 
   const handleSort = (field) => {
@@ -457,161 +495,27 @@ const UserAnalytics = () => {
     setCurrentPage(1);
   };
 
-  // Get distinct schools list for dropdown filter
-  const schoolOptions = useMemo(() => {
-    const schools = new Set();
-    users.forEach(u => {
-      if (u.school && u.school !== 'Self Study / Individual') {
-        schools.add(u.school);
-      }
-    });
-    return Array.from(schools).sort();
-  }, [users]);
+  // Filter choices (every school and class in the data), from the server
+  const schoolOptions = filterOptions.schools || [];
+  const gradeOptions = filterOptions.grades || [];
+  // The page on screen (already searched, filtered, sorted and paged by the server)
+  const paginatedUsers = users;
 
-  // Distinct grades list for dropdown filter
-  const gradeOptions = useMemo(() => {
-    const grades = new Set();
-    users.forEach(u => {
-      if (u.classLevel && u.classLevel !== 'Not Specified') {
-        grades.add(u.classLevel);
-      }
-    });
-    return Array.from(grades).sort();
-  }, [users]);
-
-  // Filtered and Sorted Users list
-  const filteredUsers = useMemo(() => {
-    let result = [...users];
-
-    // Search
-    if (appliedFilters.search.trim()) {
-      const q = appliedFilters.search.toLowerCase();
-      result = result.filter(
-        u =>
-          (u.username && u.username.toLowerCase().includes(q)) ||
-          (u.name && u.name.toLowerCase().includes(q)) ||
-          (u.school && u.school.toLowerCase().includes(q))
-      );
+  // Every student matching the current search and filters, as CSV (built on the server)
+  const downloadCSV = async () => {
+    try {
+      const { page, pageSize, ...filters } = queryParams();
+      const res = await authService.getUsersAnalytics({ params: { ...filters, format: 'csv' }, responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `hoshiyaar_users_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error('Failed to download the filtered CSV', err);
     }
-
-    // Filter by type
-    if (appliedFilters.type === 'guest') {
-      result = result.filter(u => u.isGuest);
-    } else if (appliedFilters.type === 'registered') {
-      result = result.filter(u => !u.isGuest);
-    } else if (appliedFilters.type === 'pro') {
-      // Everyone with an active 6-month pass (any source: Google Play, Razorpay, given by admin)
-      result = result.filter(u => proUsers[u._id]);
-    } else if (appliedFilters.type === 'free') {
-      result = result.filter(u => !proUsers[u._id]);
-    }
-
-    // Filter by role
-    if (appliedFilters.role === 'teacher') {
-      result = result.filter(u => u.role === 'teacher');
-    } else if (appliedFilters.role === 'student') {
-      result = result.filter(u => u.role !== 'teacher');
-    }
-
-    // Filter by grade
-    if (appliedFilters.grade !== 'all') {
-      result = result.filter(u => u.classLevel === appliedFilters.grade);
-    }
-
-    // Filter by school
-    if (appliedFilters.school !== 'all') {
-      result = result.filter(u => u.school === appliedFilters.school);
-    }
-
-    // Filter by accuracy
-    if (appliedFilters.accuracy === 'high') {
-      result = result.filter(u => u.accuracy >= 80);
-    } else if (appliedFilters.accuracy === 'med') {
-      result = result.filter(u => u.accuracy >= 50 && u.accuracy < 80);
-    } else if (appliedFilters.accuracy === 'low') {
-      result = result.filter(u => u.useTime > 0 && u.accuracy < 50);
-    }
-
-    // Filter by platform
-    if (appliedFilters.platform !== 'all') {
-      if (appliedFilters.platform === 'app') {
-        result = result.filter(u => u.platform === 'android' || u.platform === 'ios');
-      } else {
-        result = result.filter(u => u.platform === appliedFilters.platform || u.platform === 'unknown' || !u.platform);
-      }
-    }
-
-    // Sort
-    result.sort((a, b) => {
-      let aVal = a[sortField];
-      let bVal = b[sortField];
-
-      // Handle null/dates
-      if (sortField === 'lastActive' || sortField === 'createdAt') {
-        aVal = aVal ? new Date(aVal).getTime() : 0;
-        bVal = bVal ? new Date(bVal).getTime() : 0;
-      } else if (sortField === 'role') {
-        aVal = a.role === 'teacher' ? 'teacher' : 'student';
-        bVal = b.role === 'teacher' ? 'teacher' : 'student';
-      }
-
-      if (typeof aVal === 'string') {
-        aVal = aVal.toLowerCase();
-        bVal = (bVal || '').toLowerCase();
-      }
-
-      if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-      if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
-      return 0;
-    });
-
-    return result;
-  }, [users, appliedFilters, sortField, sortDirection, proUsers]);
-
-  // Paginated users
-  const paginatedUsers = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredUsers.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredUsers, currentPage]);
-
-  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
-
-  const downloadCSV = () => {
-    if (!filteredUsers.length) return;
-
-    const headers = [
-      'Username', 'Name', 'Email', 'Phone', 'Role', 'School', 'Region', 'Class', 'Type', 'Points', 'Use Time (mins)', 'Accuracy (%)', 'Days Visited', 'Last Active', 'Last Session Module', 'Registered At'
-    ];
-
-    const rows = filteredUsers.map(u => [
-      `"${(u.username || '').replace(/"/g, '""')}"`,
-      `"${(u.name || '').replace(/"/g, '""')}"`,
-      `"${(u.email || '').replace(/"/g, '""')}"`,
-      `"${(u.phone || (u.pendingPhone ? `${u.pendingPhone} (not verified)` : '')).replace(/"/g, '""')}"`,
-      `"${(u.role === 'teacher' ? 'Teacher' : 'Student')}"`,
-      `"${(u.school || '').replace(/"/g, '""')}"`,
-      `"${(u.region || '').replace(/"/g, '""')} - ${(u.city || '').replace(/"/g, '""')}"`,
-      `"${(u.classLevel || '').replace(/"/g, '""')}"`,
-      u.role === 'teacher' ? 'Teacher' : (u.isGuest ? 'Guest' : 'Student'),
-      u.totalPoints || 0,
-      u.useTime || 0,
-      u.accuracy || 0,
-      u.activeDaysCount || 0,
-      u.lastActive ? new Date(u.lastActive).toISOString() : '',
-      `"${(u.lastSessionLocation || 'N/A').replace(/"/g, '""')}${u.lastSessionAt ? ` (${new Date(u.lastSessionAt).toISOString().slice(0, 10)})` : ''}"`,
-      u.createdAt ? new Date(u.createdAt).toISOString() : ''
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `hoshiyaar_users_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   const downloadTimelineCSV = () => {
@@ -660,7 +564,7 @@ const UserAnalytics = () => {
       document.body.removeChild(link);
     } catch (err) {
       console.error('Failed to download users CSV from backend', err);
-      // Fallback to client-side filteredUsers export if network fails
+      // Fallback: the filtered list as CSV from the server
       downloadCSV();
     } finally {
       setDownloadingUsers(false);
@@ -1090,8 +994,22 @@ const UserAnalytics = () => {
             </div>
             <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
               <div className="text-xs font-bold text-slate-500 bg-slate-50 border border-slate-150 px-3 py-1.5 rounded-lg">
-                Showing <strong className="text-slate-800">{filteredUsers.length}</strong> of {stats.totalUsers || users.length} Students
+                Showing <strong className="text-slate-800">{totalMatched}</strong> of {stats.totalUsers || totalMatched} Students
+                {tableLoading && <span className="ml-1.5 text-indigo-500">· loading…</span>}
               </div>
+
+              {/* How fresh the numbers are (rebuilt in the background every ~10 min), and a manual rebuild */}
+              {builtAt && (
+                <button
+                  type="button"
+                  onClick={() => fetchAnalyticsData(true)}
+                  disabled={tableLoading}
+                  title="Rebuild the numbers now (takes a minute or two)"
+                  className="text-xs font-bold text-slate-500 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
+                >
+                  Updated {Math.max(0, Math.round((Date.now() - new Date(builtAt).getTime()) / 60000))} min ago · {tableLoading ? 'Loading…' : 'Refresh'}
+                </button>
+              )}
 
               {/* Export Period Selector */}
               <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg">
@@ -1528,18 +1446,34 @@ const UserAnalytics = () => {
                         {/* Last Active */}
                         <td className="py-4 px-6">
                           <div className="flex flex-col">
-                            <span className="text-slate-500 font-semibold text-xs whitespace-nowrap">
-                              {formatRelativeDate(user.lastActive)}
+                            {/* When the app was last opened (not the same as playing a lesson) */}
+                            <span className="text-slate-500 font-semibold text-xs whitespace-nowrap" title="Last time the student opened the app">
+                              Opened app {formatRelativeDate(user.lastActive)}
                             </span>
-                            {user.lastSessionLocation && user.lastSessionLocation !== 'N/A' && (
-                              <span
-                                className="text-[11px] text-slate-400 font-medium truncate max-w-[220px]"
-                                title={`Last lesson played: ${user.lastSessionLocation}${user.lastSessionAt ? ` on ${new Date(user.lastSessionAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}`}
-                              >
-                                Last lesson: {user.lastSessionLocation.replace(/^Chapter\s+\d+\s*:\s*/i, '')}
-                                {user.lastSessionAt ? ` · ${new Date(user.lastSessionAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}
-                              </span>
-                            )}
+                            {(() => {
+                              // A lesson counts for this visit if it was within 2 h before the last app open. Otherwise the
+                              // old lesson is not shown: what they opened is (or that no lesson was started)
+                              const opened = user.lastActive ? new Date(user.lastActive).getTime() : 0;
+                              const lessonAt = user.lastSessionAt ? new Date(user.lastSessionAt).getTime() : 0;
+                              const hasLesson = user.lastSessionLocation && user.lastSessionLocation !== 'N/A';
+                              const playedThisVisit = hasLesson && lessonAt && lessonAt >= opened - 2 * 3600e3;
+                              if (playedThisVisit) {
+                                return (
+                                  <span className="text-[11px] text-slate-400 font-medium truncate max-w-[220px]" title={`Last lesson played: ${user.lastSessionLocation}`}>
+                                    Last lesson: {user.lastSessionLocation.replace(/^Chapter\s+\d+\s*:\s*/i, '')} · {formatRelativeDate(user.lastSessionAt)}
+                                  </span>
+                                );
+                              }
+                              const screenAt = user.lastScreenAt ? new Date(user.lastScreenAt).getTime() : 0;
+                              if (user.lastScreen && screenAt >= opened - 2 * 3600e3) {
+                                return (
+                                  <span className="text-[11px] text-amber-600 font-semibold truncate max-w-[220px]" title={`Was on: ${user.lastScreen} · no lesson started`}>
+                                    Opened: {user.lastScreen.replace(/^(Lesson map: )Chapter\s+\d+\s*:\s*/i, '$1')} · {formatRelativeDate(user.lastScreenAt)}
+                                  </span>
+                                );
+                              }
+                              return opened ? <span className="text-[11px] text-slate-400 font-medium">No lesson started</span> : null;
+                            })()}
                           </div>
                         </td>
 
@@ -1582,7 +1516,13 @@ const UserAnalytics = () => {
                         <tr>
                           <td colSpan={15} className="py-4 px-8 bg-slate-50/40 border-t border-b border-slate-100">
                             <UserPaymentsPanel userId={user._id} />
-                            <UserProgressDetails chaptersProgress={user.chaptersProgress} whatsappNudges={user.whatsappNudges} />
+                            {progressById[user._id]?.loading ? (
+                              <p className="text-xs font-semibold text-slate-400">Loading progress…</p>
+                            ) : progressById[user._id]?.error ? (
+                              <p className="text-xs font-semibold text-rose-600">Could not load this student's progress.</p>
+                            ) : (
+                              <UserProgressDetails chaptersProgress={progressById[user._id]?.chaptersProgress || []} whatsappNudges={progressById[user._id]?.whatsappNudges || {}} />
+                            )}
                           </td>
                         </tr>
                       )}

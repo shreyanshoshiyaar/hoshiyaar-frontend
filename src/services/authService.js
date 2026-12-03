@@ -92,6 +92,25 @@ const getAppBuild = () => {
   return appBuildPromise;
 };
 
+// The screen the student is on, for Admin → User Analytics ("Opened: Home"). Sent when the screen changes, at most
+// once a minute for the same screen; signed-in students only; never waits or shows an error.
+let lastScreenSent = { path: '', at: 0 };
+const trackScreen = (path) => {
+  try {
+    if (!path || path.startsWith('/admin') || !localStorage.getItem('token')) return;
+    const now = Date.now();
+    if (path === lastScreenSent.path && now - lastScreenSent.at < 60000) return;
+    if (now - lastScreenSent.at < 3000 && path !== lastScreenSent.path) {
+      // quick hops (redirects): send the screen they settle on
+      clearTimeout(trackScreen.t);
+      trackScreen.t = setTimeout(() => trackScreen(path), 3000);
+      return;
+    }
+    lastScreenSent = { path, at: now };
+    api.post('/api/auth/screen', { path }, { timeout: 10000 }).catch(() => {});
+  } catch (_) {}
+};
+
 const updateActivity = async (userId, fcmToken, opts) => {
   const appBuild = await getAppBuild();
   return api.post('/api/auth/update-activity', { userId, fcmToken, platform: getPlatform(), ...(appBuild ? { appBuild } : {}) }, opts);
@@ -255,6 +274,8 @@ const deleteBlog = (id, opts) => api.delete(`/api/blogs/${id}`, opts);
 
 // Admin User Analytics (5 minutes timeout for large datasets)
 const getUsersAnalytics = (opts) => api.get('/api/admin/users-analytics', { timeout: 300000, ...(opts || {}) });
+// One student's progress, for the expanded row in User Analytics
+const getUserProgressDetail = (userId) => api.get(`/api/admin/users/${userId}/progress`, { timeout: 60000 });
 const getTeachersAnalytics = (opts) => api.get('/api/admin/teachers-analytics', { timeout: 300000, ...(opts || {}) });
 const getSessionsAnalytics = (opts) => api.get('/api/admin/sessions', { timeout: 300000, ...(opts || {}) });
 const downloadSessionsCSV = (opts) => api.get('/api/admin/sessions/export-csv', { responseType: 'blob', timeout: 300000, ...(opts || {}) });
@@ -281,6 +302,7 @@ const authService = {
   updateOnboarding,
   updateProfile,
   updateActivity,
+  trackScreen,
   updateLocation,
   getUser,
   getProgress,
@@ -300,6 +322,7 @@ const authService = {
   updateBlog,
   deleteBlog,
   getUsersAnalytics,
+  getUserProgressDetail,
   getTeachersAnalytics,
   getSessionsAnalytics,
   downloadSessionsCSV,
