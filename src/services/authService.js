@@ -15,12 +15,16 @@ const getPlatform = () => {
 
 // Register user (username-based)
 const register = (userData, opts) => {
-  return api.post('/api/auth/register', { ...userData, platform: getPlatform(), installReferrer: installReferrer(), meta: metaBrowser() }, opts);
+  return api.post('/api/auth/register', { ...userData, platform: getPlatform(), installReferrer: installReferrer(), meta: metaBrowser(), nativeMetaSignup: nativeMetaSignup() }, opts);
 };
 
 // Register guest (Get Started: name, classLevel, phone are optional)
+// The Android app (with the Facebook SDK bridge) logs the registration on the phone itself (index.html hyTrack ->
+// NativeFB.logSignup). Telling the server stops it sending a second copy that Meta could not merge.
+const nativeMetaSignup = () => { try { return typeof window !== 'undefined' && typeof window.NativeFB?.logSignup === 'function'; } catch (_) { return false; } };
+
 const registerGuest = (details = {}, opts) => {
-  return api.post('/api/auth/register-guest', { ...details, platform: getPlatform(), installReferrer: installReferrer() }, opts);
+  return api.post('/api/auth/register-guest', { ...details, platform: getPlatform(), installReferrer: installReferrer(), nativeMetaSignup: nativeMetaSignup() }, opts);
 };
 
 // Guest -> full account once the phone is OTP-verified (keeps the guest's progress)
