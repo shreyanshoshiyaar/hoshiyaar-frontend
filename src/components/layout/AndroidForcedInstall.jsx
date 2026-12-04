@@ -1,11 +1,12 @@
 import React from 'react';
 import WelcomeShell from './WelcomeShell.jsx';
 
-// What Android phone browsers see on the website: the app's welcome screen (same artwork, WhatsApp help and
-// tagline), with one button that opens the app on Google Play instead of "Start my adventure" and "Log in".
+// What Android phone browsers see first on the website: the app's welcome screen (same artwork, WhatsApp help and
+// tagline) with "Download the app" (Google Play), and "Continue on website" for students who want to play in the
+// browser. That choice is remembered on the phone (see App.jsx), so they go straight in next time.
 const PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.hoshiyaarlearning.app';
 
-const AndroidForcedInstall = () => (
+const AndroidForcedInstall = ({ onContinue }) => (
   <WelcomeShell>
     <a
       href={PLAY_STORE}
@@ -18,8 +19,16 @@ const AndroidForcedInstall = () => (
       </svg>
       <span>Download the app</span>
     </a>
-    <p className="shrink-0 font-dialogue text-[14.5px] font-medium text-slate-600 text-center">
-      Get it free on Google Play
+    <button
+      type="button"
+      onClick={() => { try { window.hyTrack?.('continue_on_web', { from: 'android_web' }); } catch (_) {} onContinue?.(); }}
+      style={{ height: 'clamp(46px, 6.6dvh, 52px)', fontSize: 'clamp(17px, 2.6dvh, 19px)' }}
+      className="w-full shrink-0 rounded-full bg-white border-2 border-[#C7D7FE] text-[#1743D8] font-dialogue font-bold tracking-tight active:scale-[0.98] transition-all cursor-pointer"
+    >
+      Start my adventure
+    </button>
+    <p className="shrink-0 font-dialogue text-[14px] font-medium text-slate-600 text-center">
+      The app is free on Google Play
     </p>
   </WelcomeShell>
 );

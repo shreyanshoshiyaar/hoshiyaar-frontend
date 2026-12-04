@@ -36,7 +36,11 @@ const cachedGet = async (url, config = {}) => {
   return response;
 };
 
+// Forget every remembered curriculum answer (e.g. a lesson turned out to be gone: the lists are out of date)
+export const clearCurriculumCache = () => { cache.clear(); };
+
 const curriculumService = {
+  clearCache: clearCurriculumCache,
   listBoards(opts) {
     const passedOpts = passOpts(opts);
     return cachedGet(`/api/curriculum/boards`, passedOpts);

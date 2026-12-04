@@ -7,6 +7,7 @@ import SimpleLoading from '../../ui/SimpleLoading.jsx';
 import { getLearningParams } from '../../../utils/analyticsHelpers.js';
 import { trackAppError, trackFirstModuleStatus } from '../../../utils/analytics.js';
 import paymentService from '../../../services/paymentService.js';
+import curriculumService from '../../../services/curriculumService.js';
 import PaywallModal from '../../features/Subscription/PaywallModal.jsx';
 import { useAccess } from '../../../context/AccessContext.jsx';
 import { isNewStyleStory } from '../../../utils/comicStyleHelper.js';
@@ -48,7 +49,7 @@ export default function ModuleEntryRedirect() {
   const { access, setAccess } = useAccess();
   // Fetched at the same time as the access check (the server refuses the content of a closed lesson anyway),
   // so the lesson opens one round trip sooner
-  const { items, loading, error, retry } = useModuleItems(moduleNumber);
+  const { items, loading, error, errorInfo, retry } = useModuleItems(moduleNumber);
 
   // The content was refused while the access check was still deciding (e.g. a lesson just bought or
   // a guest who just signed up): load it again once access is confirmed
@@ -337,6 +338,39 @@ export default function ModuleEntryRedirect() {
 
   if (loading) return <SimpleLoading text="Loading Module Content..." />;
   if (error) {
+    // The server says this lesson is not there any more (removed, or its chapter taken down): say so, forget it as
+    // the "continue here" lesson, and go back to the chapters; trying again would only fail again
+    if (errorInfo?.status === 404) {
+      const chapterIdParam = new URLSearchParams(window.location.search).get('chapterId');
+      const backTo = chapterIdParam ? `/learn?chapterId=${encodeURIComponent(chapterIdParam)}` : '/learn';
+      const forgetLesson = () => {
+        try {
+          localStorage.removeItem(`resume_lesson_${moduleNumber}`);
+          localStorage.removeItem('hoshiyaar_last_path');
+          Object.keys(localStorage).filter((k) => k.startsWith('hy_last_lesson')).forEach((k) => {
+            try { if (String(localStorage.getItem(k) || '').includes(String(moduleNumber))) localStorage.removeItem(k); } catch (_) {}
+          });
+        } catch (_) {}
+        // The lesson lists this phone remembered are out of date: drop them so the chapter map loads fresh ones
+        try { curriculumService.clearCache?.(); } catch (_) {}
+        try {
+          Object.keys(sessionStorage).filter((k) => k.startsWith('unit_list_cache') || k.startsWith('unit_modules_cache') || k.startsWith('unitModules')).forEach((k) => sessionStorage.removeItem(k));
+        } catch (_) {}
+      };
+      return (
+        <div className="p-10 text-center flex flex-col items-center justify-center min-h-[60vh]">
+          <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-4 text-3xl" aria-hidden="true">📚</div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">This lesson isn't available</h2>
+          <p className="text-gray-500 mb-6 max-w-md">It has been moved or updated. Pick a lesson from your chapter to keep going.</p>
+          <button
+            onClick={() => { forgetLesson(); navigate(backTo, { replace: true }); }}
+            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-colors shadow-sm active:scale-95"
+          >
+            Go to my chapter
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="p-10 text-center flex flex-col items-center justify-center min-h-[50vh]">
         <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-4">

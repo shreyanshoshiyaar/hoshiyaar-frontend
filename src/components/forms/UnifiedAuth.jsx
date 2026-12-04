@@ -474,7 +474,7 @@ const UnifiedAuth = () => {
 
         const source = getSignupSource();
         try { localStorage.setItem('classLevel', formData.classLevel); } catch (_) {}
-        window.hyTrack?.('guest_start', { class: formData.classLevel, signup_source: source });
+        window.hyTrack?.('guest_start', { meta_user_id: response.data._id, class: formData.classLevel, signup_source: source });
         setUserProperties({ signup_source: source, class: formData.classLevel, user_type: 'guest' });
 
         login(response.data);
@@ -588,11 +588,7 @@ const UnifiedAuth = () => {
           user_type: 'new'
         });
 
-        try {
-          if (window.NativeFB && window.NativeFB.logSignup) {
-            window.NativeFB.logSignup();
-          }
-        } catch (_) {}
+        // NativeFB.logSignup() is already called inside hyTrack('sign_up') above
 
         login(response.data);
         try { sessionStorage.setItem('entryType', 'signup'); } catch (_) {}

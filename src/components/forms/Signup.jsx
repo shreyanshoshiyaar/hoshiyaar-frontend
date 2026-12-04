@@ -148,14 +148,7 @@ const Signup = () => {
           "class": formData.classLevel || "unknown_class"
         });
         
-        // Log Facebook App Event via Native Bridge
-        try {
-          if (window.NativeFB && window.NativeFB.logSignup) {
-            window.NativeFB.logSignup();
-          }
-        } catch (e) {
-          console.error("Facebook logging failed", e);
-        }
+        // NativeFB.logSignup() is already called inside hyTrack('sign_up') above
 
         login(response.data);
         try { sessionStorage.setItem('entryType', 'signup'); } catch (_) {}

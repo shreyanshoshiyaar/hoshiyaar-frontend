@@ -356,10 +356,13 @@ function App() {
     return isAndroid && !isBot && !isNative;
   };
 
-  if (isAndroidWebAndNotBot()) {
+  // Android phone browsers first see "Download the app"; "Continue on website" lets them play in the browser, and the
+  // choice is remembered on the phone so they go straight in next time
+  const [webChosen, setWebChosen] = React.useState(() => { try { return localStorage.getItem('hy_android_web_ok') === '1'; } catch (_) { return false; } });
+  if (isAndroidWebAndNotBot() && !webChosen) {
     return (
       <Suspense fallback={<LoadingPage />}>
-        <AndroidForcedInstall />
+        <AndroidForcedInstall onContinue={() => { try { localStorage.setItem('hy_android_web_ok', '1'); } catch (_) {} setWebChosen(true); }} />
       </Suspense>
     );
   }

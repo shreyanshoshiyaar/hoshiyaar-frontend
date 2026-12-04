@@ -44,7 +44,22 @@
         }
 
         // Facebook Event Tracking
-        if (eventName === "sign_up") {
+        // Meta "registration" = a new student, counted ONCE: at Get Started (a guest is a real student who plays
+        // straight away). Phone verification later is a separate event (PhoneVerified), never a second registration.
+        // The backend sends the same CompleteRegistration with event ID "CompleteRegistration_<userId>"; the same ID
+        // here lets Meta count it once.
+        if (eventName === "guest_start") {
+          if (typeof fbq === "function") {
+            if (meta_user_id) fbq('track', 'CompleteRegistration', {}, { eventID: 'CompleteRegistration_' + meta_user_id });
+            else fbq('track', 'CompleteRegistration');
+          }
+          if (window.NativeFB && typeof window.NativeFB.logSignup === "function") {
+            window.NativeFB.logSignup();
+          }
+        } else if (eventName === "sign_up" && params && params.method === "guest_upgrade") {
+          // Already counted as a registration at Get Started
+          if (typeof fbq === "function") fbq('trackCustom', 'PhoneVerified', {}, meta_user_id ? { eventID: 'PhoneVerified_' + meta_user_id } : {});
+        } else if (eventName === "sign_up") {
           // 1. Web Pixel. The backend sends the same sign-up through the Conversions API with
           //    event ID "CompleteRegistration_<userId>"; the same ID here lets Meta count it once.
           if (typeof fbq === "function") {

@@ -4,9 +4,32 @@ import react from '@vitejs/plugin-react';
 // Production backend URL (Railway)
 const PRODUCTION_API = 'https://api.hoshiyaar.info';
 
+// App builds (APK / AAB / Capgo): all the CSS goes INSIDE index.html as one <style>. In the app the page lives at
+// https://localhost, so a <link> to /assets/x.css cannot be fetched by Microsoft Clarity when it replays a recording:
+// every replay showed the screens without styling. Inline styles are captured with the page, so replays look right.
+// The website keeps a normal cached CSS file. Turn on with HY_APP_BUILD=1 (or --mode android).
+const inlineCssIntoHtml = () => ({
+  name: 'hy-inline-css',
+  apply: 'build',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const html = Object.values(bundle).find((f) => f.type === 'asset' && f.fileName === 'index.html');
+    if (!html) return;
+    let src = String(html.source);
+    for (const f of Object.values(bundle)) {
+      if (f.type !== 'asset' || !f.fileName.endsWith('.css')) continue;
+      const tag = new RegExp(`<link[^>]+href="[^"]*${f.fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`);
+      if (!tag.test(src)) continue;
+      src = src.replace(tag, () => `<style data-hy-inline="${f.fileName}">${String(f.source)}</style>`);
+    }
+    html.source = src;
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isAndroid = mode === 'android';
+  const appBuild = isAndroid || process.env.HY_APP_BUILD === '1';
 
   // For Android builds, bake in the absolute production URL
   // For web builds, use proxy as usual
@@ -14,7 +37,7 @@ export default defineConfig(({ mode }) => {
   const proxyTarget = apiBase || PRODUCTION_API;
 
   return {
-    plugins: [react()],
+    plugins: [react(), ...(appBuild ? [inlineCssIntoHtml()] : [])],
 
     // Define global constant so components can use absolute URL in Android builds
     define: {
@@ -43,6 +66,8 @@ export default defineConfig(({ mode }) => {
       outDir: 'dist',
       assetsDir: 'assets',
       chunkSizeWarningLimit: 1000,
+      // App builds: one CSS file (inlined into index.html, see inlineCssIntoHtml); the website keeps per-page CSS
+      cssCodeSplit: !appBuild,
       rollupOptions: {
         output: {
           manualChunks: {
