@@ -1,134 +1,177 @@
+// The HTML Google (and WhatsApp / social previews) read for public pages: the app's index.html with this page's
+// own title, description, canonical link, structured data and a plain-text copy of the content.
+// vercel.json sends /blogs, /blogs/* and the public pages here as /api/render?route=<path>.
+// The visible app is unchanged: React replaces the plain-text copy as soon as it starts.
 import https from 'https';
-import fs from 'fs';
-import path from 'path';
+import { SITE, SITE_NAME, OG_IMAGE, HOME, NAV_LINKS, pageFor, blogMeta, blogPath } from './_seo-pages.js';
 
-const fetchBlogBySlug = (slug) => {
-  return new Promise((resolve) => {
-    https.get(`https://api.hoshiyaar.info/api/blogs/${slug}`, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(data));
-        } catch (e) {
-          resolve(null);
-        }
-      });
-    }).on('error', () => resolve(null));
+const API = 'https://api.hoshiyaar.info/api';
+
+const getJson = (url, ms = 4000) => new Promise((resolve) => {
+  const req = https.get(url, (res) => {
+    let data = '';
+    res.on('data', (chunk) => { data += chunk; });
+    res.on('end', () => { try { resolve(JSON.parse(data)); } catch (_) { resolve(null); } });
   });
+  req.on('error', () => resolve(null));
+  req.setTimeout(ms, () => { req.destroy(); resolve(null); });
+});
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// For JSON-LD inside <script>: nothing in the data may close the script tag
+const jsonLd = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
+
+const setTag = (html, re, tag) => (re.test(html) ? html.replace(re, tag) : html.replace(/<\/head>/i, `    ${tag}\n  </head>`));
+
+const injectMeta = (html, m) => {
+  const t = esc(m.title), d = esc(m.description), u = esc(m.canonical), img = esc(m.image || OG_IMAGE);
+  let out = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${t}</title>`);
+  out = setTag(out, /<meta name="description"[^>]*>/i, `<meta name="description" content="${d}" />`);
+  out = setTag(out, /<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${u}" />`);
+  out = setTag(out, /<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${t}" />`);
+  out = setTag(out, /<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${d}" />`);
+  out = setTag(out, /<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${u}" />`);
+  out = setTag(out, /<meta property="og:type"[^>]*>/i, `<meta property="og:type" content="${m.ogType || 'website'}" />`);
+  out = setTag(out, /<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${img}" />`);
+  out = setTag(out, /<meta name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${t}" />`);
+  out = setTag(out, /<meta name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${d}" />`);
+  if (m.keywords) out = setTag(out, /<meta name="keywords"[^>]*>/i, `<meta name="keywords" content="${esc(m.keywords)}" />`);
+  if (m.structuredData?.length) out = out.replace(/<\/head>/i, `    ${m.structuredData.map(jsonLd).join('\n    ')}\n  </head>`);
+  // The page's text for crawlers that do not run the app's code: replaces the home text between the SEO markers
+  if (m.body != null) {
+    const block = `<!--seo--><div id="hy-seo">${m.body}</div><!--/seo-->`;
+    out = /<!--seo-->[\s\S]*?<!--\/seo-->/.test(out)
+      ? out.replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => block)
+      : out.replace(/<div id="root">/i, () => `<div id="root">${block}`);
+  }
+  return out;
 };
 
-const injectMetaTags = (html, meta) => {
-  let modified = html;
-  if (meta.title) {
-    modified = modified.replace(/<title>.*?<\/title>/i, `<title>${meta.title}</title>`);
-    modified = modified.replace(/<meta property="og:title" content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${meta.title}" />`);
+const navHtml = () => `<nav><a href="/">${SITE_NAME} home</a> · ${NAV_LINKS.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(' · ')}</nav>`;
+
+const breadcrumbs = (items) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${path}` })),
+});
+
+const routeOf = (req) => {
+  const url = new URL(req.url, SITE);
+  let route = url.searchParams.get('route');
+  if (!route) {
+    // Older rewrite form: /api/render?path=blogs or ?path=<category>/<slug>
+    const p = url.searchParams.get('path');
+    if (p != null) route = p === 'blogs' || p === '' ? '/blogs' : `/blogs/${p.replace(/^\/+/, '')}`;
   }
-  if (meta.description) {
-    modified = modified.replace(/<meta name="description" content="[^"]*"\s*\/?>/i, `<meta name="description" content="${meta.description}" />`);
-    modified = modified.replace(/<meta property="og:description" content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${meta.description}" />`);
+  if (!route) route = url.pathname.startsWith('/api/') ? '/' : url.pathname;
+  route = `/${String(route).replace(/^\/+/, '')}`;
+  return route.length > 1 ? route.replace(/\/+$/, '') : route;
+};
+
+const loadShell = async () => {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(`${SITE}/index.html`, { cache: 'no-store' });
+      if (r.ok) return await r.text();
+    } catch (_) { /* try again */ }
   }
-  if (meta.canonicalUrl) {
-    modified = modified.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${meta.canonicalUrl}" />`);
-    modified = modified.replace(/<meta property="og:url" content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${meta.canonicalUrl}" />`);
-  }
-  if (meta.keywords) {
-    // Insert keywords right after description
-    modified = modified.replace(/(<meta name="description"[^>]+>)/i, `$1\n    <meta name="keywords" content="${meta.keywords}" />`);
-  }
-  
-  // Inject the actual H1 and blog content into the HTML body for SEO scanners that don't execute JS
-  if (meta.h1Title || meta.rawContent) {
-    const seoHtml = `
-      <div>
-        ${meta.h1Title ? `<h1>${meta.h1Title}</h1>` : ''}
-        ${meta.rawContent ? `<div>${meta.rawContent}</div>` : ''}
-      </div>
-    `;
-    modified = modified.replace(/<div id="root"><\/div>/i, `<div id="root">${seoHtml}</div>`);
-  }
-  
-  if (meta.structuredData) {
-    const jsonLd = `<script type="application/ld+json">\n${JSON.stringify(meta.structuredData)}\n</script>`;
-    modified = modified.replace(/(<\/head>)/i, `${jsonLd}\n$1`);
-  }
-  
-  return modified;
+  return null;
 };
 
 export default async function handler(req, res) {
   try {
-    let html = '';
-    
-    // Fetch the raw index.html from our own domain to avoid Vercel Lambda file inclusion issues
-    try {
-      const htmlRes = await fetch('https://hoshiyaar.info/index.html');
-      html = await htmlRes.text();
-    } catch (err) {
-      return res.status(500).send('Error loading base HTML shell.');
-    }
-    
-    let meta = {
-      title: 'Hoshiyaar - Story-Based CBSE Science App for Class 6, 7 & 8',
-      description: 'Turn CBSE Science chapters into detective mysteries. Every session ends with your child feeling smarter. Try free.',
-      canonicalUrl: `https://hoshiyaar.info${req.url.split('?')[0]}`
-    };
+    const html = await loadShell();
+    if (!html) return res.status(500).send('Error loading base HTML shell.');
 
-    if (req.url === '/blogs' || req.url === '/blogs/') {
-      meta.title = 'CBSE Science Notes & Practice – Class 6, 7, 8 | Hoshiyaar';
-      meta.description = 'Free CBSE Class 6–8 Science notes and MCQ practice — Temperature, Acids & Bases, Cell Structure, Nutrition in Plants and more.';
-    } else {
-      // Handle both /blogs/slug and /api/render?path=slug formats unconditionally
-      // because vercel.json only routes /blogs/* traffic to this function.
-      const urlToParse = req.url.includes('path=') ? decodeURIComponent(req.url.split('path=')[1].split('&')[0]) : req.url.split('?')[0];
-      const parts = urlToParse.split('/').filter(Boolean);
+    const route = routeOf(req);
+    const page = pageFor(route);
+    let status = 200;
+    let meta;
+
+    if (page && page.path === '/blogs') {
+      const list = await getJson(`${API}/blogs`);
+      const blogs = (list?.data || []).filter((b) => b && b.published !== false);
+      meta = {
+        ...page,
+        canonical: `${SITE}/blogs`,
+        body: `<h1>${esc(page.h1)}</h1><p>${esc(page.description)}</p><ul>${blogs.map((b) => `<li><a href="${esc(blogPath(b))}">${esc(b.title)}</a>${b.excerpt ? ` – ${esc(String(b.excerpt).slice(0, 160))}` : ''}</li>`).join('')}</ul>${navHtml()}`,
+        structuredData: [
+          breadcrumbs([[SITE_NAME, '/'], ['Science notes', '/blogs']]),
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: page.title,
+            description: page.description,
+            url: `${SITE}/blogs`,
+            hasPart: blogs.map((b) => ({ '@type': 'Article', headline: b.title, url: `${SITE}${blogPath(b)}` })),
+          },
+        ],
+      };
+    } else if (page) {
+      meta = {
+        ...page,
+        canonical: `${SITE}${page.path === '/' ? '/' : page.path}`,
+        body: `<h1>${esc(page.h1)}</h1><p>${esc(page.description)}</p>${navHtml()}`,
+        structuredData: page.path === '/' ? [] : [breadcrumbs([[SITE_NAME, '/'], [page.h1, page.path]])],
+      };
+    } else if (route.startsWith('/blogs/')) {
+      const parts = route.split('/').filter(Boolean);
       const slugOrId = parts[parts.length - 1];
-      
-      if (slugOrId && slugOrId !== 'blogs') {
-        const responseData = await fetchBlogBySlug(slugOrId);
-        // The backend wraps the response in a "data" object
-        const blogData = responseData && responseData.data ? responseData.data : responseData;
-        
-        if (blogData && !blogData.error && blogData.title) {
-          meta.title = blogData.metaTitle || blogData.seoTitle || blogData.title;
-          meta.description = blogData.metaDescription || blogData.seoDescription || blogData.excerpt || `Learn about ${blogData.title} with simple CBSE notes. Practice free MCQs on the Hoshiyaar app.`;
-          meta.h1Title = blogData.title;
-          meta.rawContent = blogData.content || '';
-          if (blogData.tags && Array.isArray(blogData.tags)) {
-            meta.keywords = blogData.tags.join(', ');
-          }
-          meta.structuredData = {
-            "@context": "https://schema.org",
-            "@type": "Article",
-            "headline": meta.title,
-            "description": meta.description,
-            "author": {
-              "@type": "Person",
-              "name": blogData.author || "Admin"
+      const r = await getJson(`${API}/blogs/${encodeURIComponent(slugOrId)}`);
+      const b = r && r.data ? r.data : r;
+      if (b && !b.error && b.title && b.published !== false) {
+        const { title, description } = blogMeta(b);
+        const path = blogPath(b);
+        const category = b.category ? b.category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : null;
+        meta = {
+          title,
+          description,
+          canonical: `${SITE}${path}`,
+          image: b.image,
+          ogType: 'article',
+          keywords: Array.isArray(b.tags) ? b.tags.join(', ') : '',
+          body: `<article><h1>${esc(b.title)}</h1>${b.content || ''}</article>${navHtml()}`,
+          structuredData: [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Article',
+              headline: b.title,
+              description,
+              ...(b.image ? { image: [b.image] } : {}),
+              author: !b.author || /^(admin|hoshiyaar)$/i.test(b.author)
+                ? { '@type': 'Organization', name: SITE_NAME, url: SITE }
+                : { '@type': 'Person', name: b.author },
+              publisher: { '@type': 'Organization', name: SITE_NAME, logo: { '@type': 'ImageObject', url: OG_IMAGE } },
+              datePublished: b.createdAt,
+              dateModified: b.updatedAt || b.createdAt,
+              mainEntityOfPage: `${SITE}${path}`,
+              inLanguage: 'en-IN',
+              ...(b.tags?.length ? { keywords: b.tags.join(', ') } : {}),
             },
-            "publisher": {
-              "@type": "Organization",
-              "name": "Hoshiyaar",
-              "logo": {
-                "@type": "ImageObject",
-                "url": "https://hoshiyaar.info/logo.png"
-              }
-            },
-            "datePublished": blogData.createdAt,
-            "dateModified": blogData.updatedAt || blogData.createdAt
-          };
-          if (blogData.image) {
-            meta.structuredData.image = [blogData.image];
-          }
-        }
+            breadcrumbs([[SITE_NAME, '/'], ['Science notes', '/blogs'], ...(category ? [[category, '/blogs']] : []), [b.title, path]]),
+          ],
+        };
+      } else {
+        // No such post (or not published): tell Google it is gone, but still show the app
+        status = r ? 404 : 200;
+        meta = {
+          title: `Page not found | ${SITE_NAME}`,
+          description: HOME.description,
+          canonical: `${SITE}/blogs`,
+          body: `<h1>Page not found</h1><p><a href="/blogs">See all Science notes</a></p>${navHtml()}`,
+        };
+        if (status === 404) meta.robots = true;
       }
+    } else {
+      meta = { ...HOME, canonical: `${SITE}/`, body: null };
     }
 
-    html = injectMetaTags(html, meta);
+    let out = injectMeta(html, meta);
+    if (meta.robots) out = setTag(out, /<meta name="robots"[^>]*>/i, '<meta name="robots" content="noindex" />');
 
-    res.setHeader('Content-Type', 'text/html');
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate');
-    res.status(200).send(html);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
+    res.status(status).send(out);
   } catch (error) {
     console.error('Error rendering page:', error);
     res.status(500).send('Internal Server Error');

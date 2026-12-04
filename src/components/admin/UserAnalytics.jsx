@@ -687,40 +687,60 @@ const UserAnalytics = () => {
         </div>
       </div>
 
-      {/* WhatsApp Automations & Module Engagement Metric Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2 mb-4">
-        {/* 0-Min Nudge Card */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between">
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">0-Min Nudges Sent</span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-blue-500">{stats.whatsappStats?.nudge_0_min || 0}</span>
-              <span className="text-xs font-bold text-green-500 bg-green-50 px-2 py-0.5 rounded-full">
-                {stats.whatsappStats?.nudge_0_min_converted || 0} Converted
-              </span>
+      {/* Insight cards: what students actually do (worked out on the server, refreshed with the rest) */}
+      {(() => {
+        const ins = stats.insights || {};
+        const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+        const Card = ({ label, value, valueClass, pill, pillClass, foot }) => (
+          <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">{label}</span>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className={`text-3xl font-black ${valueClass}`}>{value}</span>
+                {pill && <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${pillClass}`}>{pill}</span>}
+              </div>
             </div>
+            <div className="text-[11px] text-slate-400 font-semibold mt-3 pt-2 border-t border-slate-50">{foot}</div>
           </div>
-          <div className="text-[11px] text-slate-400 font-semibold mt-3 pt-2 border-t border-slate-50 flex justify-between">
-            <span>💬 30m No Module Start</span>
+        );
+        const t = ins.today || {}, n = ins.newWeek || {}, l = ins.leads || {}, g = ins.gita || {};
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-2 mb-4">
+            <Card
+              label="Played today"
+              value={`${t.played ?? 0} / ${t.opened ?? 0}`}
+              valueClass="text-indigo-600"
+              pill={`${pct(t.played, t.opened)}% of today's active`}
+              pillClass="bg-indigo-50 text-indigo-700"
+              foot="Started or played a lesson today · the rest only opened the app"
+            />
+            <Card
+              label="New students (7 days)"
+              value={n.signups ?? 0}
+              valueClass="text-blue-600"
+              pill={`${pct(n.startedLesson, n.signups)}% started a lesson`}
+              pillClass={pct(n.startedLesson, n.signups) >= 60 ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}
+              foot={`${n.startedLesson ?? 0} of them played at least one lesson`}
+            />
+            <Card
+              label="Gita players (7 days)"
+              value={g.week ?? 0}
+              valueClass="text-orange-600"
+              pill={`${g.today ?? 0} today`}
+              pillClass="bg-orange-50 text-orange-700"
+              foot={`Played a Gita lesson · ${g.allTime ?? 0} all time`}
+            />
+            <Card
+              label="Hot leads"
+              value={l.count ?? 0}
+              valueClass="text-rose-600"
+              pill={`of ${l.endedRecently ?? 0} trials ended in 14 days`}
+              pillClass="bg-rose-50 text-rose-700"
+              foot="Trial over, no Pro, but opened the app again after it ended: offer them ₹99 now"
+            />
           </div>
-        </div>
-
-        {/* 0-Min / No Module Started Users Count */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between">
-          <div>
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">No Module Started Users (0-Min)</span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-rose-500">{stats.noModuleStartedCount || 0}</span>
-              <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                {stats.totalUsers ? Math.round(((stats.noModuleStartedCount || 0) / stats.totalUsers) * 100) : 0}% of all users
-              </span>
-            </div>
-          </div>
-          <div className="text-[11px] text-slate-400 font-semibold mt-3 pt-2 border-t border-slate-50 flex justify-between">
-            <span>⏳ Signed up with 0 modules started</span>
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* 2. Visualizations and Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

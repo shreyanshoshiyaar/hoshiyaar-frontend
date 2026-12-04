@@ -13,11 +13,15 @@
     },
     {
       "source": "/blogs/:path*",
-      "destination": "/api/render?path=:path*"
+      "destination": "/api/render?route=/blogs/:path*"
     },
     {
       "source": "/blogs",
-      "destination": "/api/render?path=blogs"
+      "destination": "/api/render?route=/blogs"
+    },
+    {
+      "source": "/:page(about|contact|disclaimer|privacy|privacy-policy|terms|terms-conditions|terms-of-service|terms-and-conditions|refund|refund-policy|refunds)",
+      "destination": "/api/render?route=/:page"
     },
     {
       "source": "/(.*)",

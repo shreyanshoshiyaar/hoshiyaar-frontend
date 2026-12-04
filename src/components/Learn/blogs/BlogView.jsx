@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import authService from '../../../services/authService';
 import SimpleLoading from '../../ui/SimpleLoading';
 import NetworkError from '../../ui/NetworkError.jsx';
+import { applySeo } from '../../../utils/seo.js';
+import { blogMeta, blogPath } from '../../../../api/_seo-pages.js';
 
 const BlogView = () => {
   const { id, slug } = useParams();
@@ -19,6 +21,11 @@ const BlogView = () => {
       navigate('/blogs', { replace: true });
     }
   };
+
+  // Tab title + description for this post (same values Google gets from api/render.js)
+  useEffect(() => {
+    if (blog?.title) applySeo({ ...blogMeta(blog), path: blogPath(blog) });
+  }, [blog]);
 
   useEffect(() => {
     if (!blog) return;

@@ -20,6 +20,7 @@ import ErrorBoundary from './components/ui/ErrorBoundary.jsx';
 import MicSettingsPrompt from './components/common/MicSettingsPrompt.jsx';
 import PaymentReturnNotice from './components/features/Subscription/PaymentReturnNotice.jsx';
 import { stopAllAudio } from './utils/audioPreloadService.js';
+import { applySeoForPath } from './utils/seo.js';
 
 
 // Lazy load components
@@ -93,6 +94,7 @@ const NavigationController = () => {
   // Kill any running audio on route changes to prevent overlaps across pages/completion
   useEffect(() => {
     stopAllAudio();
+    applySeoForPath(location.pathname); // tab title + description for this page (src/utils/seo.js)
   }, [location.pathname]);
 
   // Handle Startup (Restore Path & Capgo)
