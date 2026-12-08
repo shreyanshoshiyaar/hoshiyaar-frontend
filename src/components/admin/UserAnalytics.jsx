@@ -91,15 +91,18 @@ const UserProgressDetails = ({ chaptersProgress, whatsappNudges = {} }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {chaptersProgress.map((ch, idx) => {
           const statsArray = ch.stats ? (ch.stats instanceof Map ? Array.from(ch.stats.entries()) : Object.entries(ch.stats)) : [];
+          // Lesson names from the server (moduleTitles); a lesson since deleted keeps its id
+          const nameOf = (id) => ch.moduleTitles?.[id] || id;
+          const statName = (key) => { const m = String(key).match(/^Module ([0-9a-fA-F]{24})/); return m ? nameOf(m[1]) : key; };
           return (
             <div key={idx} className="bg-white rounded-xl border border-slate-100 p-4 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex justify-between items-start border-b border-slate-100 pb-2 mb-3">
                   <div>
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider ${ch.world === 'gita' ? 'text-orange-600' : 'text-indigo-600'}`}>
                       {ch.subject || 'Science'}
                     </span>
-                    <h5 className="text-sm font-extrabold text-slate-800">Chapter {ch.chapter}</h5>
+                    <h5 className="text-sm font-extrabold text-slate-800">{ch.chapterTitle || `Chapter ${ch.chapter}`}</h5>
                   </div>
                   <div className="flex gap-1">
                     {ch.conceptCompleted && (
@@ -126,7 +129,7 @@ const UserProgressDetails = ({ chaptersProgress, whatsappNudges = {} }) => {
                           key={mIdx}
                           className="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded-md font-medium border border-slate-200"
                         >
-                          {modId}
+                          {nameOf(modId)}
                         </span>
                       ))}
                     </div>
@@ -147,7 +150,7 @@ const UserProgressDetails = ({ chaptersProgress, whatsappNudges = {} }) => {
                           className="text-xs bg-slate-50 p-2.5 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between border border-slate-100 gap-2"
                         >
                           <div className="font-semibold text-slate-700 truncate max-w-[200px]" title={lessonTitle}>
-                            {lessonTitle}
+                            {statName(lessonTitle)}
                           </div>
                           <div className="flex items-center gap-3 self-end sm:self-auto font-mono text-[10px]">
                             <span className="text-slate-500">
