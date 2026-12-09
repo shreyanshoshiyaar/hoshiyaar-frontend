@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import examService from '../../services/examService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { setLastWorld } from '../../utils/world.js';
 import BottomNavigation from '../layout/BottomNavigation.jsx';
 import { Page, Title, Btn, Pill, Marks, Card, fmtDay, errMessage, errReason, AttemptDots, DISPLAY, Heading } from './ExamUI.jsx';
 
@@ -147,6 +148,8 @@ export default function ExamHome() {
     }
   };
   useEffect(() => { load(); }, []);
+  // Exam mode is Science-only: opening it switches the learner's picked world to Science (Home, Learn and the tabs follow)
+  useEffect(() => { if (user?._id) setLastWorld('science', user); }, [user?._id]);
 
   return (
     <Page nav>
@@ -193,9 +196,7 @@ export default function ExamHome() {
           </button>
           {/* The parent number only matters once an exam can be taken (Pro, or a free chapter if the setting gives some) */}
           {chapters.some((c) => !c.locked) && <ParentNumber data={data} onSaved={(r) => setData({ ...data, ...r })} />}
-          {data.pro ? (
-            <Pill tone="green" className="mb-2.5">Pro: exams on every chapter</Pill>
-          ) : Number(data.freeChapters) > 0 ? (
+          {data.pro ? null : Number(data.freeChapters) > 0 ? (
             <Pill tone="pro" className="mb-2.5">Free plan: exams on {data.freeChapters} chapters</Pill>
           ) : (
             <div className="mb-2.5 rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3">
