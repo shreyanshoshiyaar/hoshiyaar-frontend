@@ -1,4 +1,5 @@
 import { api } from './apiClient.js';
+import { metaBrowser } from '../utils/metaBrowser.js';
 
 // The old admin "Student view" switch is gone (Trial test view replaced it), but a device where it was
 // once turned on still holds 'student', which makes the server treat that admin as a student with no
@@ -8,6 +9,37 @@ try { localStorage.removeItem('admin_view_mode'); } catch (_) {}
 const previewHeaders = () => {
   const previewMode = localStorage.getItem('admin_view_mode') || 'admin';
   return previewMode === 'student' ? { 'x-admin-preview-mode': 'student' } : {};
+};
+
+// Meta's SDK in the Android app (window.NativeFB, app 4.13.70+): a purchase reported from the phone can be credited
+// to the ad that brought the learner in; one sent by the server cannot. Never throws.
+const nativeMetaPurchase = () => {
+  try { return typeof window !== 'undefined' && typeof window.NativeFB?.logPurchase === 'function' && typeof window.NativeFB?.logSubscribe === 'function'; } catch (_) { return false; }
+};
+const logNativePurchase = (m) => {
+  try {
+    const value = Number(m.value) || 99;
+    const currency = m.currency || 'INR';
+    window.NativeFB.logPurchase(value, currency, String(m.contentId || ''));
+    window.NativeFB.logSubscribe(value, currency, String(m.orderId || ''));
+  } catch (_) { /* reporting must never break a purchase */ }
+};
+
+// The trial just started (the server says so once, on the lesson that started it). In the Android app: Meta's SDK
+// reports it (the server sent no copy). On the website: the pixel sends it with the server's event id, so Meta
+// merges it with the server's copy. Never throws.
+// 'android' in the app, 'web' on the website: where this trial started, for Meta
+const lessonPlatform = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.getPlatform() : 'web'; } catch (_) { return 'web'; } };
+const nativeMetaTrial = () => {
+  try { return typeof window !== 'undefined' && typeof window.NativeFB?.logStartTrial === 'function'; } catch (_) { return false; }
+};
+const logTrialStart = (m, native) => {
+  try {
+    const value = Number(m.value) || 99;
+    const currency = m.currency || 'INR';
+    if (native) window.NativeFB.logStartTrial(value, currency);
+    else if (typeof window.fbq === 'function') window.fbq('track', 'StartTrial', { value, currency, content_ids: [m.contentId || 'full_course_6_8'], content_type: 'product' }, { eventID: String(m.eventId) });
+  } catch (_) { /* reporting must never break a lesson */ }
 };
 
 export // Lessons opened with access in this app session (moduleId -> time), for startLessonOnce
@@ -40,11 +72,13 @@ const paymentService = {
    */
   async startLesson(moduleId) {
     try {
-      const res = await api.post('/api/payments/start-lesson', { moduleId }, { headers: previewHeaders() });
+      const nativeTrial = nativeMetaTrial();
+      const res = await api.post('/api/payments/start-lesson', { moduleId, platform: lessonPlatform(), ...(nativeTrial ? { nativeMeta: true } : { meta: metaBrowser() }) }, { headers: previewHeaders() });
+      if (res.data?.trialMeta) logTrialStart(res.data.trialMeta, nativeTrial);
       if (res.data?.hasAccess !== false) openedLessons.set(String(moduleId), Date.now());
       return res.data;
     } catch (err) {
-      if (err.response?.status === 402) return err.response.data;
+      if (err.response?.status === 402) { if (err.response.data?.trialMeta) logTrialStart(err.response.data.trialMeta, nativeMetaTrial()); return err.response.data; }
       throw err;
     }
   },
@@ -65,7 +99,10 @@ const paymentService = {
    */
   async verifyGooglePurchase({ purchaseToken, productId, chapterId }) {
     try {
-      const res = await api.post('/api/payments/google/verify', { purchaseToken, productId, ...(chapterId ? { chapterId } : {}) });
+      const nativeMeta = nativeMetaPurchase();
+      const res = await api.post('/api/payments/google/verify', { purchaseToken, productId, ...(chapterId ? { chapterId } : {}), ...(nativeMeta ? { nativeMeta: true } : {}) });
+      // The server leaves this purchase to the phone: report it through Meta's SDK (once, only when newly granted)
+      if (nativeMeta && res.data?.meta) logNativePurchase(res.data.meta);
       return { ...res.data, httpStatus: res.status };
     } catch (err) {
       if (err.response?.data) return { success: false, httpStatus: err.response.status, ...err.response.data };
