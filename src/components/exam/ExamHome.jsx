@@ -11,61 +11,83 @@ import { Page, Title, Btn, Pill, Marks, Card, fmtDay, errMessage, errReason, Att
 //   exam_mode setting gives free users the first few chapters).
 //   Each chapter: x/3 used this month, best score, Take exam / Retake / Attempts.
 
-function ParentNumber({ data, onSaved }) {
-  const [editing, setEditing] = useState(!data.hasParentNumber);
+// The parent's number: typed here, sent to the server, saved. Used by the sheet that opens on "Take exam" (first time)
+// and by "Change" on the saved number.
+function NumberForm({ onSaved, saveLabel = 'Save number', autoFocus = false }) {
   const [num, setNum] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setEditing(!data.hasParentNumber); }, [data.hasParentNumber]);
-
   const save = async () => {
     const digits = num.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
     if (digits.length !== 10) { setMsg('Enter a 10 digit number'); return; }
     setBusy(true);
     setMsg('');
     try {
-      const r = await examService.saveParentNumber(digits);
-      onSaved(r);
-      setEditing(false);
-      setNum('');
+      onSaved(await examService.saveParentNumber(digits));
     } catch (e) {
       setMsg(errMessage(e));
+      setBusy(false);
     }
-    setBusy(false);
   };
-
-  if (!editing) {
-    return (
-      <div className="mb-2.5 flex items-center justify-between rounded-xl bg-[#E3F6E8] px-3 py-1.5 text-[13.5px] font-extrabold text-[#1D6B32]">
-        <span>Parent WhatsApp: +91 {data.parentNumber}</span>
-        <button type="button" className="min-h-[34px] underline" onClick={() => setEditing(true)}>Change</button>
-      </div>
-    );
-  }
   return (
-    <div className="mb-2.5 rounded-2xl border-2 border-[#E05555] bg-[#FDE3E3] p-3 font-bold text-[#8A1F1F]">
-      {data.hasParentNumber ? "Change Mummy or Papa's WhatsApp number" : "Add Mummy or Papa's WhatsApp number to unlock exams."}
-      <p className="mt-0.5 text-[12.5px] font-semibold opacity-90">Your exam report goes to this number after every exam.</p>
+    <>
       <div className="mt-2 flex items-center gap-2">
         <span className="rounded-xl border-2 border-[#CFE0FF] bg-white px-2.5 py-2.5 text-[16px] font-bold text-[#111B33]">+91</span>
         <input
           inputMode="tel"
           autoComplete="tel"
           maxLength={14}
+          autoFocus={autoFocus}
           value={num}
           onChange={(e) => setNum(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
           placeholder="98xxx xxxxx"
+          aria-label="Parent's WhatsApp number"
           className="min-w-0 flex-1 rounded-xl border-2 border-[#CFE0FF] bg-white px-3 py-2.5 text-[16px] font-semibold text-[#111B33] outline-none focus:border-[#9DBEFD]"
         />
       </div>
-      {msg && <p className="mt-1 text-[13px]">{msg}</p>}
-      <Btn disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save number'}</Btn>
-      {data.hasParentNumber && <button type="button" className="w-full min-h-[36px] text-[#0A3DAA] font-extrabold" onClick={() => setEditing(false)}>Cancel</button>}
+      {msg && <p className="mt-1 text-[13px] font-bold text-[#B42318]">{msg}</p>}
+      <Btn disabled={busy} onClick={save}>{busy ? 'Saving…' : saveLabel}</Btn>
+    </>
+  );
+}
+
+// Saved number with "Change". With no number yet nothing shows here: "Take exam" asks for it (NumberSheet).
+function ParentNumber({ data, onSaved }) {
+  const [editing, setEditing] = useState(false);
+  if (!data.hasParentNumber) return null;
+  if (!editing) {
+    return (
+      <div className="mb-2.5 flex items-center justify-between rounded-xl bg-[#E3F6E8] px-3 py-1.5 text-[13.5px] font-extrabold text-[#1D6B32]">
+        <span>Report goes to +91 {data.parentNumber}</span>
+        <button type="button" className="min-h-[34px] underline" onClick={() => setEditing(true)}>Change</button>
+      </div>
+    );
+  }
+  return (
+    <div className="mb-2.5 rounded-2xl border-2 border-[#CFE0FF] bg-white p-3 font-bold text-[#111B33]">
+      Change Mummy or Papa&apos;s WhatsApp number
+      <NumberForm autoFocus onSaved={(r) => { onSaved(r); setEditing(false); }} />
+      <button type="button" className="w-full min-h-[36px] font-extrabold text-[#0A3DAA]" onClick={() => setEditing(false)}>Cancel</button>
     </div>
   );
 }
 
-function ChapterCard({ c, data, onPro, navigate }) {
+// First "Take exam" without a parent number: ask for it, then open that exam
+const NumberSheet = ({ chapter, onClose, onSaved }) => (
+  <div className="fixed inset-0 z-[2100] flex items-end bg-[#111B33]/55" onClick={onClose}>
+    <div role="dialog" aria-label="Parent's WhatsApp number" className="mx-auto w-full max-w-md rounded-t-3xl bg-white px-[18px] pb-[max(26px,env(safe-area-inset-bottom))] pt-5" onClick={(e) => e.stopPropagation()}>
+      <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#E2E8F0]" aria-hidden="true" />
+      <p className="text-[12px] font-black uppercase tracking-[0.12em] text-[#1E65FA]">One step before your exam</p>
+      <Title>Who should get your report?</Title>
+      <p className="text-[14px] font-semibold text-[#55637D]">Add Mummy or Papa&apos;s WhatsApp number. After the exam, Hoshi sends them your score and what to practise.</p>
+      <NumberForm autoFocus saveLabel="Save & start exam ▶" onSaved={onSaved} />
+      <Btn kind="ghost" onClick={onClose}>Not now</Btn>
+    </div>
+  </div>
+);
+
+function ChapterCard({ c, data, onPro, onNeedNumber, navigate }) {
   if (c.locked) {
     return (
       <button type="button" onClick={onPro} className="mb-2.5 block w-full rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3 text-left">
@@ -77,7 +99,7 @@ function ChapterCard({ c, data, onPro, navigate }) {
   const limit = data.attemptsPerMonth;
   const full = c.used >= limit;
   const noNumber = !data.hasParentNumber;
-  const start = () => navigate(`/exam/${c.chapterId}`);
+  const start = () => (noNumber ? onNeedNumber(c) : navigate(`/exam/${c.chapterId}`));
   const history = () => navigate(`/exam/${c.chapterId}/attempts`);
   return (
     <Card className="shadow-[0_3px_0_0_#DDE6F5]">
@@ -100,13 +122,54 @@ function ChapterCard({ c, data, onPro, navigate }) {
         </div>
       ) : c.attempts > 0 ? (
         <div className="flex gap-2">
-          <Btn disabled={noNumber} className="!my-1.5 !min-h-[40px] !py-2 !text-[14px]" onClick={start}>Retake ▶</Btn>
+          <Btn className="!my-1.5 !min-h-[40px] !py-2 !text-[14px]" onClick={start}>Retake ▶</Btn>
           <Btn kind="ghost" className="!my-1.5 !min-h-[40px] !py-2 !text-[14px]" onClick={history}>Attempts ({c.attempts})</Btn>
         </div>
       ) : (
-        <Btn disabled={noNumber} className="!mb-0" onClick={start}>{noNumber ? 'Take exam (locked)' : 'Take exam ▶'}</Btn>
+        <Btn className="!mb-0" onClick={start}>Take exam ▶</Btn>
       )}
     </Card>
+  );
+}
+
+// "My results": the way back to every exam taken. A bright card (it was easy to miss as a plain white row), with the
+// learner's own numbers once there are some.
+function ResultsCard({ chapters, onClick }) {
+  const taken = chapters.reduce((n, c) => n + (c.attempts || 0), 0);
+  const scored = chapters.filter((c) => c.best != null && (c.bestMax ?? c.maxScore));
+  const bestPct = scored.length ? Math.round(Math.max(...scored.map((c) => (c.best / (c.bestMax ?? c.maxScore)) * 100))) : null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group relative mb-3 block w-full overflow-hidden rounded-[20px] px-4 py-3.5 text-left text-white shadow-[0_4px_0_0_#3B2BB5,0_10px_24px_-10px_rgba(59,43,181,0.6)] transition-transform active:translate-y-[2px] active:shadow-[0_2px_0_0_#3B2BB5]"
+      style={{ background: 'linear-gradient(120deg, #1E65FA 0%, #5B3DF5 60%, #8B3DF5 100%)' }}
+    >
+      {/* playful shapes behind the text */}
+      <span className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/10" aria-hidden="true" />
+      <span className="pointer-events-none absolute right-16 -bottom-10 h-20 w-20 rounded-full bg-[#FFC107]/25" aria-hidden="true" />
+      <span className="pointer-events-none absolute right-24 top-2 text-[13px] opacity-80" aria-hidden="true">✦</span>
+      <span className="pointer-events-none absolute right-[4.5rem] bottom-3 text-[10px] opacity-70" aria-hidden="true">✦</span>
+      <span className="relative flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30" aria-hidden="true">
+          {/* Rising score bars with a gold star on the best one */}
+          <svg viewBox="0 0 32 32" className="h-8 w-8">
+            <rect x="4" y="19" width="6" height="9" rx="2" fill="#FFFFFF" opacity="0.65" />
+            <rect x="13" y="14" width="6" height="14" rx="2" fill="#FFFFFF" opacity="0.85" />
+            <rect x="22" y="9" width="6" height="19" rx="2" fill="#FFFFFF" />
+            <path d="M25 1.6l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#FFC107" stroke="#E09B00" strokeWidth="0.8" strokeLinejoin="round" />
+            <path d="M3 15.5l8-5 6 2.5 4.5-4" fill="none" stroke="#FFC107" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-[18px] leading-tight" style={DISPLAY}>My results</b>
+          <span className="mt-0.5 block text-[12.5px] font-semibold text-white/85">
+            {taken ? `${taken} exam${taken === 1 ? '' : 's'} taken${bestPct != null ? ` · best ${bestPct}%` : ''}` : 'Your scores and fix-it plans live here'}
+          </span>
+        </span>
+        <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[13px] font-extrabold text-[#3B2BB5] shadow-[0_2px_0_0_rgba(0,0,0,0.15)] transition-transform group-hover:translate-x-0.5">See all ›</span>
+      </span>
+    </button>
   );
 }
 
@@ -132,6 +195,7 @@ export default function ExamHome() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState(false);
+  const [askNumber, setAskNumber] = useState(null); // the chapter whose exam opens once the number is saved
   const [picked, setPicked] = useState(() => { try { return localStorage.getItem(CLASS_KEY) || ''; } catch (_) { return ''; } });
   const pickClass = (name) => { setPicked(name); try { localStorage.setItem(CLASS_KEY, name); } catch (_) { /* ignore */ } };
   const chapters = data?.chapters || [];
@@ -152,7 +216,8 @@ export default function ExamHome() {
   useEffect(() => { if (user?._id) setLastWorld('science', user); }, [user?._id]);
 
   return (
-    <Page nav>
+    // Desktop: a wider page with the chapters two to a row (one long row each looked empty and stretched)
+    <Page nav className="lg:max-w-4xl">
       <Heading className="!mt-4" kicker={`Science${active ? ` · Class ${active}` : ''}`} accent="mode" sub="Answer like in school. Hoshi marks it and shows you what to fix.">Exam</Heading>
       {classes.length > 1 && (
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Class">
@@ -178,26 +243,11 @@ export default function ExamHome() {
       {error && (<Card><p className="font-bold text-[#8A1F1F]">{error}</p><Btn onClick={load}>Try again</Btn></Card>)}
       {data && (
         <>
-          <button
-            type="button"
-            onClick={() => navigate('/exam/results')}
-            className="mb-2.5 flex w-full items-center justify-between rounded-2xl border-[1.5px] border-[#DDE6F5] bg-white px-3.5 py-3 text-left active:bg-[#F5F8FF]"
-          >
-            <span className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E3EDFF] text-[#1E65FA]" aria-hidden="true">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
-              </span>
-              <span>
-                <b className="block text-[15px] text-[#111B33]">My results</b>
-                <small className="font-semibold text-[#55637D]">Every exam you have taken, and what to practise</small>
-              </span>
-            </span>
-            <span className="text-[20px] font-bold text-[#94A3B8]">›</span>
-          </button>
+          <ResultsCard chapters={chapters} onClick={() => navigate('/exam/results')} />
           {/* The parent number only matters once an exam can be taken (Pro, or a free chapter if the setting gives some) */}
           {chapters.some((c) => !c.locked) && <ParentNumber data={data} onSaved={(r) => setData({ ...data, ...r })} />}
           {data.pro ? null : Number(data.freeChapters) > 0 ? (
-            <Pill tone="pro" className="mb-2.5">Free plan: exams on {data.freeChapters} chapters</Pill>
+            <Pill tone="pro" className="mb-2.5">{Number(data.freeChapters) >= 999 ? `Free plan: ${data.attemptsPerMonth} exams a month on each chapter` : `Free plan: exams on ${data.freeChapters} chapter${Number(data.freeChapters) === 1 ? '' : 's'} · Pro gets them all`}</Pill>
           ) : (
             <div className="mb-2.5 rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3">
               <b className="block text-[15px] text-[#111B33]">Exam mode comes with HoshiYaar Pro 🔒</b>
@@ -206,8 +256,17 @@ export default function ExamHome() {
             </div>
           )}
           {shown.length === 0 && <Card>No chapter exams yet for your class. They are coming soon!</Card>}
-          {shown.map((c) => <ChapterCard key={c.chapterId} c={c} data={data} onPro={() => setSheet(true)} navigate={navigate} />)}
+          <div className="grid gap-2.5 lg:grid-cols-2 lg:gap-4 [&>*]:!mb-0">
+            {shown.map((c) => <ChapterCard key={c.chapterId} c={c} data={data} onPro={() => setSheet(true)} onNeedNumber={setAskNumber} navigate={navigate} />)}
+          </div>
         </>
+      )}
+      {askNumber && (
+        <NumberSheet
+          chapter={askNumber}
+          onClose={() => setAskNumber(null)}
+          onSaved={(r) => { setData({ ...data, ...r }); const id = askNumber.chapterId; setAskNumber(null); navigate(`/exam/${id}`); }}
+        />
       )}
       {sheet && <ProSheet onClose={() => setSheet(false)} onPro={() => navigate('/subscription')} />}
       <BottomNavigation />

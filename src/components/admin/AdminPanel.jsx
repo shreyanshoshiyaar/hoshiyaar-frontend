@@ -14,6 +14,7 @@ const SystemSettingsManager = lazy(() => import('./SystemSettingsManager'));
 const UserAnalytics = lazy(() => import('./UserAnalytics'));
 // Exam mode question bank per chapter (the older exam setup, ExamManager.jsx, is no longer used by the app)
 const ExamQuestionsManager = lazy(() => import('./ExamQuestionsManager'));
+const ExamRules = lazy(() => import('./ExamRules'));
 const NotificationAnalytics = lazy(() => import('./NotificationAnalytics'));
 const WhatsappCampaigns = lazy(() => import('./WhatsappCampaigns'));
 const CloudinaryUsage = lazy(() => import('./CloudinaryUsage'));
@@ -699,6 +700,8 @@ const AdminPanel = () => {
       {/* ── Tab Panel: Content Management & Exams ── */}
       {(activeTab === 'curriculum' || activeTab === 'exams') && (
         <div className="max-w-7xl mx-auto py-8 px-4">
+          {/* Exam rules: for every chapter (who sees exam mode, what free students get, limits) */}
+          {activeTab === 'exams' && <ExamRules />}
 
           {error && (
             <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-xl text-sm font-medium">
