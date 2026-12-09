@@ -1,5 +1,5 @@
 import React from 'react';
-import heroChar from '../../assets/images/heroChar.png';
+import heroChar from '../../assets/images/heroChar.webp';
 import NetworkError from '../ui/NetworkError.jsx';
 
 const MobileLeaderboard = ({ 
@@ -47,7 +47,7 @@ const MobileLeaderboard = ({
         <div className="absolute top-0 left-0 right-0 z-20 px-6 pt-5 flex items-center justify-between w-full">
           <div className="flex items-center">
             <img 
-              src="https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png" 
+              src="https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png" 
               alt="HoshiYaar Logo" 
               className="h-9 w-auto drop-shadow-sm" 
             />

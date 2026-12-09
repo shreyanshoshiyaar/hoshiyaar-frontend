@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { isVibrationEnabled, setVibrationEnabled, vibrateMedium } from '../../utils/vibrationService.js';
 import { getMicStatus, requestMic, openAppSettings, micRemindersOff, setMicRemindersOff } from '../../utils/micPermission.js';
+import { checkForUpdate, installedAppVersion, openPlayStore } from '../../utils/appUpdate.js';
 
 // HoshiYaar's WhatsApp support line
 export const SUPPORT_WHATSAPP = '918310532323';
@@ -150,5 +151,80 @@ export function MicrophoneRow({ className = '' }) {
       </button>
       {hint && <p className="px-4 pb-3 -mt-1 text-[11px] font-semibold text-amber-700">{hint}</p>}
     </div>
+  );
+}
+
+/** The update check behind the "Check for updates" row (mobile) and link (desktop) */
+function useUpdateCheck() {
+  const [state, setState] = useState({ busy: false, msg: '', tone: '' });
+  const [installed, setInstalled] = useState(null);
+  useEffect(() => { installedAppVersion().then(setInstalled).catch(() => {}); }, []);
+  const run = async () => {
+    if (state.busy) return;
+    setState({ busy: true, msg: 'Checking…', tone: '' });
+    try {
+      const r = await checkForUpdate();
+      if (r.platform === 'android') {
+        setState({
+          busy: false,
+          tone: r.mustUpdate ? 'new' : '',
+          msg: r.mustUpdate ? 'A new version is ready. Opening Play Store…' : 'Opening Play Store. Tap Update there if you see it.',
+        });
+        setTimeout(openPlayStore, 600);
+      } else if (r.newer) {
+        setState({ busy: true, tone: 'new', msg: 'New version found. Updating…' });
+        setTimeout(() => window.location.reload(), 800);
+      } else {
+        setState({ busy: false, tone: 'ok', msg: "You're on the latest version ✓" });
+      }
+    } catch (_) {
+      setState({ busy: false, tone: 'error', msg: "Couldn't check. Check your internet and try again." });
+    }
+  };
+  return { ...state, installed, run };
+}
+
+const toneClass = { ok: 'text-green-600', new: 'text-orange-600', error: 'text-red-500', '': 'text-slate-500' };
+
+/** "Check for updates" row for the mobile More page: shows the installed app version */
+export function UpdateRow({ className = '' }) {
+  const u = useUpdateCheck();
+  const sub = u.msg || (u.installed ? `You have version ${u.installed.version}` : 'Get the newest HoshiYaar');
+  return (
+    <button
+      type="button"
+      onClick={u.run}
+      disabled={u.busy}
+      className={`w-full flex items-center justify-between p-4 hover:bg-blue-50/50 transition-all group disabled:opacity-80 ${className}`}
+    >
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 rounded-xl bg-green-50 flex items-center justify-center text-green-600">
+          <svg className={`w-4 h-4 ${u.busy ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </div>
+        <div className="text-left">
+          <span className="block text-sm font-bold text-blue-900">Check for updates</span>
+          <span className={`block text-[11px] font-semibold ${toneClass[u.tone] || toneClass['']}`} aria-live="polite">{sub}</span>
+        </div>
+      </div>
+      <Chevron />
+    </button>
+  );
+}
+
+/** "Check for updates" link for the desktop More page */
+export function UpdateLink() {
+  const u = useUpdateCheck();
+  return (
+    <button
+      type="button"
+      onClick={u.run}
+      disabled={u.busy}
+      className="px-4 py-2 text-left font-bold text-gray-600 hover:bg-gray-50 rounded-lg transition-colors text-xs block w-full"
+    >
+      Check for updates
+      {u.msg && <span className={`block text-[11px] font-semibold ${toneClass[u.tone] || toneClass['']}`} aria-live="polite">{u.msg}</span>}
+    </button>
   );
 }

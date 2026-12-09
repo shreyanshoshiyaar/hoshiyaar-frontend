@@ -10,7 +10,11 @@ const previewHeaders = () => {
   return previewMode === 'student' ? { 'x-admin-preview-mode': 'student' } : {};
 };
 
-export const paymentService = {
+export // Lessons opened with access in this app session (moduleId -> time), for startLessonOnce
+const openedLessons = new Map();
+const OPENED_FOR_MS = 30 * 60 * 1000;
+
+const paymentService = {
   /**
    * Get public payment configuration & active plans
    */
@@ -37,11 +41,23 @@ export const paymentService = {
   async startLesson(moduleId) {
     try {
       const res = await api.post('/api/payments/start-lesson', { moduleId }, { headers: previewHeaders() });
+      if (res.data?.hasAccess !== false) openedLessons.set(String(moduleId), Date.now());
       return res.data;
     } catch (err) {
       if (err.response?.status === 402) return err.response.data;
       throw err;
     }
+  },
+
+  /**
+   * Same as startLesson, but skips the server when this lesson was opened (with access) in the last
+   * 30 minutes on this phone: the story screen opens mid-lesson, after the lesson entry already checked,
+   * and asking again only added a loading screen. The lesson content endpoint still enforces access.
+   */
+  async startLessonOnce(moduleId) {
+    const at = openedLessons.get(String(moduleId));
+    if (at && Date.now() - at < OPENED_FOR_MS) return { hasAccess: true, cached: true };
+    return this.startLesson(moduleId);
   },
 
   /**

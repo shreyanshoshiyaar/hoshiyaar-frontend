@@ -47,6 +47,11 @@ const injectMeta = (html, m) => {
   return out;
 };
 
+// Same light copy the app shows (src/utils/lessonImages.js sizedImageUrl): plain Cloudinary links only
+const sizedImageUrl = (url, width) => (typeof url === 'string'
+  ? url.replace(/^https:\/\/res\.cloudinary\.com\/([A-Za-z0-9_-]+)\/image\/upload\/(v\d+\/[^\s"'?#]+\.(?:png|jpe?g|webp))$/i,
+    (_, cloud, rest) => `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto,w_${width},c_limit/${rest}`)
+  : url);
 const navHtml = () => `<nav><a href="/">${SITE_NAME} home</a> · ${NAV_LINKS.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(' · ')}</nav>`;
 
 const breadcrumbs = (items) => ({
@@ -111,7 +116,8 @@ export default async function handler(req, res) {
       meta = {
         ...page,
         canonical: `${SITE}${page.path === '/' ? '/' : page.path}`,
-        body: `<h1>${esc(page.h1)}</h1><p>${esc(page.description)}</p>${navHtml()}`,
+        // Home keeps the fuller text written in index.html
+        body: page.path === '/' ? null : `<h1>${esc(page.h1)}</h1><p>${esc(page.description)}</p>${navHtml()}`,
         structuredData: page.path === '/' ? [] : [breadcrumbs([[SITE_NAME, '/'], [page.h1, page.path]])],
       };
     } else if (route.startsWith('/blogs/')) {
@@ -130,7 +136,7 @@ export default async function handler(req, res) {
           image: b.image,
           ogType: 'article',
           keywords: Array.isArray(b.tags) ? b.tags.join(', ') : '',
-          body: `<article><h1>${esc(b.title)}</h1>${b.content || ''}</article>${navHtml()}`,
+          body: `<article><h1>${esc(b.title)}</h1>${b.image ? `<img src="${esc(sizedImageUrl(b.image, 1200))}" alt="${esc(b.title)}" width="1200" height="675" />` : ''}${b.content || ''}</article>${navHtml()}`,
           structuredData: [
             {
               '@context': 'https://schema.org',
@@ -162,8 +168,20 @@ export default async function handler(req, res) {
         };
         if (status === 404) meta.robots = true;
       }
-    } else {
+    } else if (route === '/') {
       meta = { ...HOME, canonical: `${SITE}/`, body: null };
+    } else {
+      // An address that is not a page of the site (vercel.json sends the app's own screens straight to the app,
+      // so only unknown addresses reach here). Google is told it does not exist instead of indexing a copy of the
+      // home page under it; a person still gets the app, which opens its home screen.
+      status = 404;
+      meta = {
+        title: `Page not found | ${SITE_NAME}`,
+        description: HOME.description,
+        canonical: `${SITE}/`,
+        robots: true,
+        body: `<h1>Page not found</h1><p><a href="/">Go to ${esc(SITE_NAME)}</a> · <a href="/blogs">Science notes</a></p>${navHtml()}`,
+      };
     }
 
     let out = injectMeta(html, meta);

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 
-// The app's one loading screen: a CSS-only rolling cube (no images), a progress bar that fills fast to 80% and
-// then creeps, a few rotating lines, and, if loading takes long, a "Stuck?" panel with Go back and Contact us.
+// The app's one loading screen: a CSS-only rolling cube (no images) and a title. No percentage: it could only be
+// guessed and looked wrong (stuck at 90%). It fades in after a short moment, so quick loads show no loader at all;
+// if loading takes long, a "Stuck?" panel with Go back and Contact us appears.
 // It works outside the router too (it is the app-wide Suspense fallback), so it uses window.location / history.
 
 const SUPPORT_WHATSAPP = '918310532323';
-const LINES = ['Getting your lesson ready', 'Sharpening the chalk', 'Waking up Hoshi', 'Almost there'];
 const HELP_AFTER_MS = 10000;
 
 const CSS = `
@@ -27,12 +27,7 @@ const CSS = `
 .hyl-shadow{position:absolute;left:50%;margin-left:-44px;bottom:9px;width:88px;height:12px;border-radius:50%;
   background:radial-gradient(ellipse at center,rgba(30,58,138,.35),rgba(30,58,138,0) 72%);animation:hyl-shadow 1.4s infinite cubic-bezier(.58,.08,.45,.93);z-index:-1}
 .hyl-title{margin-top:18px;font-size:20px;font-weight:700;color:#0F1F3D;text-align:center}
-.hyl-line{margin-top:4px;height:20px;font-size:14px;font-weight:500;color:#5B6B85;text-align:center;animation:hyl-fade 2.6s ease-in-out infinite}
-.hyl-progress{margin-top:16px;display:flex;align-items:center;gap:10px;width:220px}
-.hyl-rail{flex:1;height:6px;border-radius:999px;background:rgba(37,99,235,.12);overflow:hidden}
-.hyl-fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#60A5FA,#2563EB);transition:width .28s ease;position:relative;overflow:hidden}
-.hyl-fill::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:hyl-scan 1.4s infinite linear}
-.hyl-num{min-width:36px;text-align:right;font-size:13px;font-weight:600;color:#2563EB;font-variant-numeric:tabular-nums}
+.hyl-body{display:flex;flex-direction:column;align-items:center;animation:hyl-in .25s ease-out .35s both}
 .hyl-help{margin-top:28px;width:100%;max-width:320px;padding:16px;border-radius:20px;background:#fff;text-align:center;
   box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 30px -14px rgba(15,31,61,.25);animation:hyl-up .4s ease-out}
 .hyl-help p{margin:0;font-size:14px;font-weight:600;color:#0F1F3D}
@@ -48,27 +43,10 @@ const CSS = `
   72%,78%{transform:translateY(0) rotateX(-8deg) rotateY(8deg) rotateZ(270deg)}87.5%{transform:translateY(-14px) rotateX(-8deg) rotateY(8deg) rotateZ(316deg)}
   97%,100%{transform:translateY(0) rotateX(-8deg) rotateY(8deg) rotateZ(360deg)}}
 @keyframes hyl-shadow{0%,22%,28%,47%,53%,72%,78%,97%,100%{transform:scaleX(.9);opacity:.55}11%,37.5%,62.5%,87.5%{transform:scaleX(.7);opacity:.3}}
-@keyframes hyl-scan{from{transform:translateX(-120%)}to{transform:translateX(260%)}}
-@keyframes hyl-fade{0%,100%{opacity:0;transform:translateY(3px)}15%,85%{opacity:1;transform:none}}
+@keyframes hyl-in{from{opacity:0}to{opacity:1}}
 @keyframes hyl-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.hyl-cube,.hyl-shadow,.hyl-fill::after,.hyl-line{animation:none}}
+@media (prefers-reduced-motion:reduce){.hyl-cube,.hyl-shadow{animation:none}}
 `;
-
-// Most pages load in about a second, so it runs smoothly to 90% in 0.8 s, then waits and adds 1% every 1.5 s
-// (never past 99%: the screen goes away the moment the page is ready)
-const useFakeProgress = () => {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    const start = Date.now();
-    const id = setInterval(() => {
-      const t = Date.now() - start;
-      // 0 -> 90% in 0.8 s, easing out (fast start, soft landing); then +1% every 1.5 s, at most 99%
-      setValue(t < 800 ? Math.floor(90 * (1 - Math.pow(1 - t / 800, 3))) : Math.min(99, 90 + Math.floor((t - 800) / 1500)));
-    }, 50);
-    return () => clearInterval(id);
-  }, []);
-  return value;
-};
 
 // Leaving a stuck screen: clear the saved "resume here" spots (a broken one can bring the learner straight back)
 const clearResume = () => {
@@ -79,15 +57,12 @@ const clearResume = () => {
 };
 
 // inline: inside a page (e.g. the lesson map while it loads) instead of covering the whole screen
-export default function HyLoader({ text = 'Loading', lines = LINES, inline = false }) {
-  const progress = useFakeProgress();
-  const [line, setLine] = useState(0);
+export default function HyLoader({ text = 'Loading', inline = false }) {
   const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
-    const a = setInterval(() => setLine((i) => (i + 1) % lines.length), 2600);
     const b = setTimeout(() => setShowHelp(true), HELP_AFTER_MS);
-    return () => { clearInterval(a); clearTimeout(b); };
+    return () => clearTimeout(b);
   }, []);
 
   const goBack = () => {
@@ -103,6 +78,7 @@ export default function HyLoader({ text = 'Loading', lines = LINES, inline = fal
   return (
     <div className={`hyl${inline ? ' hyl-inline' : ''}`} role="status" aria-live="polite" aria-label={text}>
       <style>{CSS}</style>
+      <div className="hyl-body">
       <div className="hyl-stage" aria-hidden="true">
         <span className="hyl-track" />
         <span className="hyl-shadow" />
@@ -114,11 +90,6 @@ export default function HyLoader({ text = 'Loading', lines = LINES, inline = fal
       </div>
 
       <div className="hyl-title">{text}</div>
-      <div className="hyl-line" key={line}>{lines[line % lines.length]}…</div>
-
-      <div className="hyl-progress" aria-hidden="true">
-        <span className="hyl-rail"><span className="hyl-fill" style={{ width: `${progress}%` }} /></span>
-        <span className="hyl-num">{progress}%</span>
       </div>
 
       {showHelp && (

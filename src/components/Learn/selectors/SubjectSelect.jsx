@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import heroChar from '../../../assets/images/heroChar.png';
+import heroChar from '../../../assets/images/heroChar.webp';
 import curriculumService from '../../../services/curriculumService.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import NetworkError from '../../ui/NetworkError.jsx';

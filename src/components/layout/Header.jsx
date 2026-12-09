@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx'; 
-const HoshiyaarLogo = "https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png";
+const HoshiyaarLogo = "https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png";
 
 const Header = ({ isHomePage }) => {
   const { user, logout } = useAuth();

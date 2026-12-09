@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import authService from '../../../services/authService';
 import SimpleLoading from '../../ui/SimpleLoading';
 import NetworkError from '../../ui/NetworkError.jsx';
+import { sizedImageUrl } from '../../../utils/lessonImages.js';
 import { applySeo } from '../../../utils/seo.js';
 import { blogMeta, blogPath } from '../../../../api/_seo-pages.js';
 
@@ -165,7 +166,9 @@ const BlogView = () => {
 
       <div className="pt-20">
         {blog.image && (
-          <img src={blog.image} alt={blog.title} className="w-full h-auto object-contain mb-8 max-h-[60vh] bg-gray-50" />
+          // Space kept for the picture before it arrives (the covers are 16:9), so the article does not jump down;
+          // asked for first, at phone/laptop size
+          <img src={sizedImageUrl(blog.image, 1200)} alt={blog.title} fetchPriority="high" decoding="async" width="1200" height="675" style={{ aspectRatio: '16 / 9' }} className="w-full h-auto object-contain mb-8 max-h-[60vh] bg-gray-50" />
         )}
         
         <div className="px-6">

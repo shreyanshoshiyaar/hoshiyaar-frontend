@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import Lottie from 'lottie-react';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { useStars } from '../../../context/StarsContext';
 import WeeklyStreak from '../../common/WeeklyStreak.jsx';
-
-const fireballAnimation = null; // Removed missing asset import
 
 import { useAuth } from '../../../context/AuthContext';
 
@@ -35,16 +32,7 @@ export default function MidLessonStreakModal() {
         
         {/* Fireball Animation */}
         <div className="w-48 h-48 -mt-16 mb-2 relative z-10 drop-shadow-xl">
-          {fireballAnimation ? (
-            <Lottie
-              animationData={fireballAnimation}
-              loop={true}
-              autoPlay={true}
-              style={{ width: '100%', height: '100%' }}
-            />
-          ) : (
-            <div className="text-8xl animate-bounce">🔥</div>
-          )}
+          <div className="text-8xl animate-bounce">🔥</div>
         </div>
 
         {/* Text content */}

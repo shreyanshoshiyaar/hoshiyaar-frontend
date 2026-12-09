@@ -315,8 +315,8 @@ const LessonComplete = () => {
             const mRes = await curriculumService.getModule(currentModuleId);
             if (mRes?.data) {
               if (isMounted) setCurrentModuleData(mRes.data);
-              targetChapterId = mRes.data.chapterId;
-              targetUnitId = mRes.data.unitId;
+              targetChapterId = mRes.data.chapterId?._id || mRes.data.chapterId;
+              targetUnitId = mRes.data.unitId?._id || mRes.data.unitId;
             }
           } catch (_) {}
         }
@@ -364,6 +364,31 @@ const LessonComplete = () => {
     fetchNext();
     return () => { isMounted = false; };
   }, [currentModuleId, currentChapterId, currentUnitId]);
+
+  // While this screen celebrates, quietly fetch the next lesson (its content, board drawings and first pictures)
+  // so "Next" opens it straight away. Skipped when the next lesson is closed for this learner, and on data saver
+  // or a very slow connection. Nothing is shown or counted: the lesson only starts when they press Next.
+  useEffect(() => {
+    const nextId = nextModule ? (nextModule.moduleNumber || nextModule._id) : null;
+    if (!nextId) return undefined;
+    if (access?.locked && !access?.hasPass && !(access.playedModuleIds || []).map(String).includes(String(nextId))) return undefined;
+    const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
+    if (conn?.saveData || /(^|-)2g$/.test(String(conn?.effectiveType || ''))) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      curriculumService.listItems(nextId).then((res) => {
+        if (cancelled || !Array.isArray(res?.data)) return;
+        const pics = new Set();
+        const text = JSON.stringify(res.data.slice(0, 12));
+        for (const m of text.matchAll(/https:\/\/res\.cloudinary\.com\/[^"'\s\\)]+?\.(?:png|jpe?g|webp|gif)/gi)) {
+          pics.add(m[0]);
+          if (pics.size >= 4) break;
+        }
+        pics.forEach((src) => { const img = new Image(); img.decoding = 'async'; img.src = src; });
+      }).catch(() => {});
+    }, 1500);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [nextModule, access?.locked, access?.hasPass]);
 
   // Points calculation: points the server awarded in this lesson, added onto the total before it.
   // (Replaying a finished lesson earns nothing new, so it shows 0 and the card says so.)
@@ -457,7 +482,9 @@ const LessonComplete = () => {
       const navParams = new URLSearchParams();
       const targetChapId = currentChapterId || nextModule.chapterId;
       if (targetChapId) navParams.set('chapterId', targetChapId);
-      if (nextModule.unitId || currentUnitId) navParams.set('unitId', nextModule.unitId || currentUnitId);
+      // The lesson list can come with the unit filled in (an object): the link needs its id
+      const nextUnitId = nextModule.unitId?._id || nextModule.unitId || currentUnitId;
+      if (nextUnitId) navParams.set('unitId', String(nextUnitId));
       if (nextModule.title) navParams.set('title', nextModule.title);
       navigate(`/learn/module/${nextModNum}?${navParams.toString()}`);
     } else {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import Glyph from './glyphEngine';
+import Glyph, { glyphNamesIn, missingGlyphs, ensureGlyphs } from './glyphEngine';
 import { renderGlyphSequence, getGlyphTotalSteps, BlackboardAnimationStyles } from './glyphDictionary';
 
 /**
@@ -62,6 +62,29 @@ export default function GlyphBoard({
   const lineLabel = currentLine?.text || currentLine?.statement || cardTitle || "";
   const totalLegacySteps = getGlyphTotalSteps(glyphCode);
   const totalLines = Array.isArray(cardLines) && cardLines.length > 0 ? cardLines.length : (activeStepJson?.say?.length || 1);
+
+  // Drawings this board needs. They are fetched on demand (not bundled), so draw only once they are here;
+  // usually they already are, because the lesson asks for all its drawings when it opens.
+  const neededGlyphs = useMemo(() => {
+    const names = glyphNamesIn(activeStepJson);
+    glyphNamesIn(initPieces, names);
+    const code = String(glyphCode || '').trim();
+    if (/^[\w-]+$/.test(code)) names.add(code);
+    return [...names].sort();
+  }, [activeStepJson, initPieces, glyphCode]);
+  const neededKey = neededGlyphs.join('|');
+  // Loading finished for exactly this set of drawings. Anything still missing then (a misspelt name in the lesson)
+  // draws as a "?" mark, as before, instead of keeping the board blank.
+  const [readyKey, setReadyKey] = useState(() => (missingGlyphs(neededGlyphs).length ? null : neededKey));
+  useEffect(() => {
+    if (!missingGlyphs(neededGlyphs).length) { setReadyKey(neededKey); return undefined; }
+    let live = true;
+    ensureGlyphs(neededGlyphs).then(() => { if (live) setReadyKey(neededKey); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [neededKey]);
+  // Checked on every render too, so a step change never draws one frame of "?" marks before loading starts
+  const canDraw = readyKey === neededKey || missingGlyphs(neededGlyphs).length === 0;
 
   const clearTimers = () => {
     timersRef.current.forEach(t => clearTimeout(t));
@@ -129,6 +152,11 @@ export default function GlyphBoard({
     setIsFinished(false);
 
     if (!hasActions || !activeStepJson) {
+      return;
+    }
+    // Wait for this board's drawings (blank board meanwhile, then it plays from the start)
+    if (!canDraw) {
+      if (svgContainerRef.current) svgContainerRef.current.innerHTML = '';
       return;
     }
 
@@ -201,11 +229,11 @@ export default function GlyphBoard({
     // isPaused and activeLineIndex are deliberately left out: pausing freezes via
     // isPausedRef, and line changes are handled by the sync effect below
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasActions, activeStepJson, initPieces, cardIndex, replayKey, isScrubbing]);
+  }, [hasActions, activeStepJson, initPieces, cardIndex, replayKey, isScrubbing, canDraw]);
 
   // Handle interactive manual scrubbing (e.g. from slider widget)
   useEffect(() => {
-    if (scrubTime !== null && scrubTime !== undefined && hasActions && activeStepJson) {
+    if (scrubTime !== null && scrubTime !== undefined && hasActions && activeStepJson && canDraw) {
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
         animFrameRef.current = null;
@@ -213,7 +241,7 @@ export default function GlyphBoard({
       currentTRef.current = scrubTime;
       renderAtTRef.current?.(scrubTime);
     }
-  }, [scrubTime, hasActions, activeStepJson]);
+  }, [scrubTime, hasActions, activeStepJson, canDraw]);
 
   // Synchronize board actions when activeLineIndex advances or jumps
   // ONLY reveals glyphs up to the current line!
@@ -260,6 +288,7 @@ export default function GlyphBoard({
     if (isPaused) return;
 
     if (hasActions && activeStepJson) {
+      if (!canDraw) return;
       clearTimers();
       const duration = Glyph.stepDuration(activeStepJson);
       try {
@@ -277,7 +306,7 @@ export default function GlyphBoard({
   };
 
   // Determine single glyph preview if code exists in library
-  const isSingleKnownGlyph = !hasActions && glyphCode && Glyph.known(glyphCode.trim());
+  const isSingleKnownGlyph = !hasActions && canDraw && glyphCode && Glyph.known(glyphCode.trim());
   const singleGlyphPreviewSvg = useMemo(() => {
     if (isSingleKnownGlyph) {
       const g = Glyph.LIB[glyphCode.trim()] || { name: glyphCode.trim() };

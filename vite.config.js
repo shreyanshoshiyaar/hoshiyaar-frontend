@@ -26,7 +26,7 @@ const inlineCssIntoHtml = () => ({
   },
 });
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isAndroid = mode === 'android';
   const appBuild = isAndroid || process.env.HY_APP_BUILD === '1';
@@ -38,6 +38,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), ...(appBuild ? [inlineCssIntoHtml()] : [])],
+
+    // Built apps (website and Android) leave out console.log / info / debug: the dashboard alone printed whole server
+    // answers on every open, which costs time and memory on a cheap phone. Warnings and errors stay. Dev mode keeps all.
+    esbuild: command === 'build' ? { pure: ['console.log', 'console.info', 'console.debug'] } : {},
 
     // Define global constant so components can use absolute URL in Android builds
     define: {
@@ -54,6 +58,9 @@ export default defineConfig(({ mode }) => {
           target: proxyTarget,
           changeOrigin: true,
           secure: proxyTarget.startsWith('https'),
+          // The website's own shared files in api/ (e.g. api/_seo-pages.js, imported by the app) are code, not
+          // server calls: serve them here instead of sending them to the backend
+          bypass: (req) => (/^\/api\/_[\w-]+\.js(\?|$)/.test(req.url || '') ? req.url : undefined),
         },
       },
     },
@@ -72,7 +79,6 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            'vendor-lottie': ['lottie-react'],
             'vendor-recharts': ['recharts'],
             'vendor-utils': ['axios'],
           },

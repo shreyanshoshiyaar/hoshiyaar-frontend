@@ -946,7 +946,7 @@ export default function ConceptPage() {
             <div className="mt-4 sm:mt-5 md:mt-6 w-full max-w-sm sm:max-w-md md:max-w-2xl lg:max-w-3xl mx-auto relative z-10">
               {shouldShowComic && (
                 <img 
-                  src="https://res.cloudinary.com/imq5966f/image/upload/v1791543804/img-to-link/prjwol57ayvxogrzua2z.png" 
+                  src="https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543804/img-to-link/prjwol57ayvxogrzua2z.png" 
                   alt="Hoshi" 
                   className="hidden md:block absolute bottom-0 right-4 lg:-right-4 w-[135px] lg:w-[180px] object-contain -z-10 pointer-events-none" 
                 />

@@ -141,20 +141,46 @@ const cachedGet = async (url, config = {}) => {
     }
   }
   
-  const response = await api.get(url, config);
-  cache.set(cacheKey, { data: response, timestamp: now });
-  return response;
+  return shared(url, config, (cfg) => api.get(url, cfg).then((response) => {
+    cache.set(cacheKey, { data: response, timestamp: Date.now() });
+    return response;
+  }));
+};
+
+// Several parts of the home screen ask for the same thing at the same moment (progress, account details,
+// leaderboard): identical requests already on their way share one answer instead of each going to the server.
+// Nothing is kept afterwards, so a later ask always gets fresh data. A caller that cancels (its signal) stops
+// waiting without cancelling the request for the others.
+const inflight = new Map();
+const shared = (url, config = {}, run = (cfg) => api.get(url, cfg)) => {
+  const { signal, ...rest } = config || {};
+  const key = JSON.stringify({ url, params: rest.params });
+  if (!inflight.has(key)) {
+    const req = run(rest);
+    inflight.set(key, req);
+    req.finally(() => { if (inflight.get(key) === req) inflight.delete(key); }).catch(() => {});
+  }
+  const p = inflight.get(key);
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(new axios.CanceledError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(new axios.CanceledError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    p.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
 };
 
 // Get user data
-const getUser = (userId, opts) => {
-  return api.get('/api/auth/user/' + userId, opts);
-};
+const getUser = (userId, opts) => shared('/api/auth/user/' + userId, opts);
 
 // Progress APIs
-const getProgress = (userId, opts) => api.get('/api/auth/progress/' + userId, opts);
-const updateProgress = (data, opts) => api.put('/api/auth/progress', data, opts);
-const getCompletedModuleIds = (userId, { subject } = {}, opts) => api.get('/api/auth/completed-modules/' + userId, { params: { subject }, ...(opts || {}) });
+const getProgress = (userId, opts) => shared('/api/auth/progress/' + userId, opts);
+// After a save, the next progress ask goes to the server (not to a request that started before the save)
+const updateProgress = (data, opts) => {
+  for (const k of inflight.keys()) if (k.includes('/api/auth/progress/') || k.includes('/api/auth/completed-modules/')) inflight.delete(k);
+  return api.put('/api/auth/progress', data, opts);
+};
+const getCompletedModuleIds = (userId, { subject } = {}, opts) => shared('/api/auth/completed-modules/' + userId, { params: { subject }, ...(opts || {}) });
 
 // Username availability
 const checkUsername = (username, opts) => api.get('/api/auth/check-username', { params: { username }, ...(opts || {}) });

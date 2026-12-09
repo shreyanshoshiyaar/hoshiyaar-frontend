@@ -1,13 +1,18 @@
 import api from './apiClient';
 
+import { withLightImages } from '../utils/lessonImages.js';
+
 const passOpts = (opts) => (opts && typeof opts === 'object' ? opts : {});
 
 // Simple in-memory cache for curriculum data to avoid redundant network calls
 const cache = new Map();
 const CACHE_TTL = 300000; // 5 minutes for curriculum data
+// Requests on their way: a second ask for the same thing waits for the first one instead of asking the server again
+// (the lesson map starts its requests early, before the page knows it needs them)
+const inflight = new Map();
 
 const cachedGet = async (url, config = {}) => {
-  const { bypassCache, ...axiosConfig } = config;
+  const { bypassCache, staleOk, ...axiosConfig } = config;
   
   if (bypassCache) {
     // Append timestamp to bypass HTTP/CDN cache
@@ -29,15 +34,23 @@ const cachedGet = async (url, config = {}) => {
     if (now - entry.timestamp < CACHE_TTL) {
       return entry.data;
     }
+    // staleOk: an older copy is shown at once (no loading screen mid-lesson) and refreshed quietly for next time
+    if (staleOk) {
+      api.get(url, axiosConfig).then((r) => cache.set(cacheKey, { data: r, timestamp: Date.now() })).catch(() => {});
+      return entry.data;
+    }
   }
   
-  const response = await api.get(url, axiosConfig);
-  cache.set(cacheKey, { data: response, timestamp: now });
-  return response;
+  if (inflight.has(cacheKey)) return inflight.get(cacheKey);
+  const req = api.get(url, axiosConfig)
+    .then((response) => { cache.set(cacheKey, { data: response, timestamp: Date.now() }); return response; })
+    .finally(() => inflight.delete(cacheKey));
+  inflight.set(cacheKey, req);
+  return req;
 };
 
 // Forget every remembered curriculum answer (e.g. a lesson turned out to be gone: the lists are out of date)
-export const clearCurriculumCache = () => { cache.clear(); };
+export const clearCurriculumCache = () => { cache.clear(); inflight.clear(); };
 
 const curriculumService = {
   clearCache: clearCurriculumCache,
@@ -79,7 +92,7 @@ const curriculumService = {
   },
   // One chapter by id, from any class or world
   getChapterById(id, opts) {
-    return api.get(`/api/curriculum/chapters/by-id/${id}`, passOpts(opts));
+    return cachedGet(`/api/curriculum/chapters/by-id/${id}`, passOpts(opts));
   },
   // Chapters pinned to a home screen spot for every class, with this student's progress
   listHomePins(opts) {
@@ -103,16 +116,28 @@ const curriculumService = {
       params: { chapterId, ...(passedOpts.params || {}) } 
     });
   },
+  // Several chapters' lesson ids in one request ({ chapterId: [lessonId, ...] }), for the Home cards' counts
+  listChapterLessonIds(chapterIds, opts) {
+    const ids = [...new Set((chapterIds || []).map(String))].sort();
+    return cachedGet(`/api/curriculum/chapter-lessons`, { ...passOpts(opts), params: { chapterIds: ids.join(',') } });
+  },
   listModulesByUnit(unitId, opts) {
     return cachedGet(`/api/curriculum/modules`, { params: { unitId }, ...passOpts(opts) });
   },
+  // Students get light copies of PNG lesson pictures; the admin Content Editor passes { originalImages: true }
   async listItems(moduleId, opts) {
-    const o = passOpts(opts);
+    const { originalImages = false, ...o } = passOpts(opts);
     const res = await cachedGet(`/api/curriculum/items`, { ...o, params: { moduleId, ...(o.params || {}) } });
     if (res?.data && Array.isArray(res.data)) {
+      // Lessons with a board: fetch all the drawings it uses now, in one request, so each board draws straight away
+      if (res.data.some((it) => it?.inputJson && JSON.stringify(it.inputJson).includes('"glyph"'))) {
+        import('../components/Learn/blackboard/glyphEngine.js')
+          .then((m) => m.ensureGlyphs(m.glyphNamesIn(res.data.map((it) => it.inputJson))))
+          .catch(() => {});
+      }
       return {
         ...res,
-        data: res.data.filter(it => {
+        data: (originalImages ? res.data : withLightImages(res.data)).filter(it => {
           const id = String(it.itemId || '');
           const txt = String(it.text || it.question || '');
           if (id.includes('.JM') || id.endsWith('.JM1') || txt.startsWith('You are here:')) return false;

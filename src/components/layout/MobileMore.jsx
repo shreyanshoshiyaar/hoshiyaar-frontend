@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { CLASS_CHOICES, classLabel } from '../../utils/classLevel.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useNavigate, Link } from 'react-router-dom';
@@ -6,19 +6,13 @@ import authService from '../../services/authService.js';
 import curriculumService from '../../services/curriculumService';
 import { CalendarIcon } from '../ui/Icons';
 import SimpleLoading from '../ui/SimpleLoading.jsx';
+
+// Chart library loads only when the chart is shown
+const StarAreaChart = lazy(() => import('./StarAreaChart.jsx'));
 import { isUserAdmin } from '../../utils/adminCheck.js';
 import ProPlanCard from '../features/Subscription/ProPlanCard.jsx';
 import TrialTestToggle from '../features/Subscription/TrialTestToggle.jsx';
-import { RefundRow, VibrationRow, MicrophoneRow } from './MoreExtras.jsx';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer 
-} from 'recharts';
+import { RefundRow, VibrationRow, MicrophoneRow, UpdateRow } from './MoreExtras.jsx';
 
 const MobileMore = ({ stars, weeklyStars }) => {
   const { user, logout, updateUser } = useAuth();
@@ -214,35 +208,9 @@ const MobileMore = ({ stars, weeklyStars }) => {
           <h3 className="text-sm font-black text-blue-900/40 uppercase tracking-widest ml-1 mb-3">Star Progress (Last 7 Days)</h3>
           <div className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 h-52 w-full flex flex-col overflow-hidden">
             <div className="flex-1 w-full -ml-8 -mb-4">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={graphData}>
-                  <defs>
-                    <linearGradient id="colorStars" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                  <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{fontSize: 10, fontWeight: 800, fill: '#94A3B8'}}
-                    dy={10}
-                  />
-                  <YAxis hide />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area 
-                    type="monotone" 
-                    dataKey="stars" 
-                    stroke="#3B82F6" 
-                    strokeWidth={4}
-                    fillOpacity={1} 
-                    fill="url(#colorStars)" 
-                    animationDuration={1500}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <Suspense fallback={null}>
+                <StarAreaChart data={graphData} tooltip={<CustomTooltip />} gradientId="colorStars" />
+              </Suspense>
             </div>
           </div>
         </div>
@@ -443,6 +411,7 @@ const MobileMore = ({ stars, weeklyStars }) => {
             <RefundRow />
             <VibrationRow />
             <MicrophoneRow />
+            <UpdateRow />
             <Link 
               to="/contact"
               className="w-full flex items-center justify-between p-4 hover:bg-blue-50/50 transition-all group block"

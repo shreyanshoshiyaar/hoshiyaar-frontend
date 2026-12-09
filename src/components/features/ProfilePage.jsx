@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import authService from '../../services/authService.js';
 import curriculumService from '../../services/curriculumService';
-import heroChar from '../../assets/images/heroChar.png';
+import heroChar from '../../assets/images/heroChar.webp';
 import BackButton from '../ui/BackButton.jsx';
 import ProgressPanel from './ProgressPanel.jsx';
 import { CalendarIcon } from '../ui/Icons';

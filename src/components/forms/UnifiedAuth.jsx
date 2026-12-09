@@ -8,7 +8,7 @@ import DeviceLimitPicker from './DeviceLimitPicker.jsx';
 import './RobotAuth.css';
 import { CLASS_CHOICES, classLabel } from '../../utils/classLevel.js';
 
-const HoshiyaarLogo = "https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png";
+const HoshiyaarLogo = "https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png";
 
 const UnifiedAuth = () => {
   // Steps: 1=Phone, 2=Password(Login), 3=OTP(Signup), 4=Details(Signup), 5=Class+Name (Get Started, new number)

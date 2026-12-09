@@ -1,5 +1,12 @@
 {
+  "trailingSlash": false,
   "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.hoshiyaar.info" }],
+      "destination": "https://hoshiyaar.info/:path*",
+      "permanent": true
+    },
     {
       "source": "/sitemap.xml",
       "destination": "/sitemap-index.xml",
@@ -20,12 +27,24 @@
       "destination": "/api/render?route=/blogs"
     },
     {
-      "source": "/:page(about|contact|disclaimer|privacy|privacy-policy|terms|terms-conditions|terms-of-service|terms-and-conditions|refund|refund-policy|refunds)",
+      "source": "/:page(about|contact|disclaimer|privacy|privacy-policy|terms|terms-conditions|terms-of-service|terms-and-conditions|refund|refund-policy|refunds|start|login)",
       "destination": "/api/render?route=/:page"
     },
     {
-      "source": "/(.*)",
+      "source": "/:app(account|admin|challenges|classroom|concept|exam|forgot-password|gita|gita-pro|home|home-work|homework|learn|lesson-complete|loading|more|onboard|plans|pricing|profile|ranks|review-round|revision|science|signup|story-demo|subscription|teacher|welcome)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/:app(account|admin|challenges|classroom|concept|exam|forgot-password|gita|gita-pro|home|home-work|homework|learn|lesson-complete|loading|more|onboard|plans|pricing|profile|ranks|review-round|revision|science|signup|story-demo|subscription|teacher|welcome)/:rest*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api/render?route=/:path*"
     }
   ],
   "headers": [

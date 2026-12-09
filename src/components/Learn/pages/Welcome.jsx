@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
-import heroChar from '../../../assets/images/heroChar.png';
+import heroChar from '../../../assets/images/heroChar.webp';
 
 // A placeholder for the character image. You can replace this with your actual image.
 const CharacterPlaceholder = () => (

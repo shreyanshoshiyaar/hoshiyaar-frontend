@@ -2,7 +2,6 @@
    Draws board glyphs from JSON definitions and plays Step actions over time.
    Ported for Vite / ES Modules in HoshiYaar Frontend.
 */
-import defaultGlyphLibrary from './glyph_library.json';
 import http from '../../../services/apiClient.js';
 import { getCharacterImage } from '../../../utils/characterImages.js';
 
@@ -498,25 +497,86 @@ const Glyph = (() => {
   };
 })();
 
-// Initialize the library immediately with default JSON
-Glyph.setLibrary(defaultGlyphLibrary);
+/* ---- loading drawings ----
+   The library has about 1,000 drawings, but a lesson uses only a few. Boards ask for just the drawings they need
+   (one small request per lesson, see ensureGlyphs). If the server cannot be reached, the full library bundled with
+   the app is loaded instead, so boards still draw offline. */
 
-// Synchronize with backend glyph collection if online
-export async function syncGlyphsWithBackend() {
-  try {
-    const res = await http.get('/api/glyphs');
-    if (res?.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
-      Glyph.setLibrary(res.data.data);
-      return res.data.data;
+// Every drawing name used in a lesson's board data: any "glyph" field, at any depth
+export function glyphNamesIn(data, out = new Set()) {
+  const seen = new Set();
+  const walk = (v, depth) => {
+    if (!v || typeof v !== 'object' || depth > 40 || seen.has(v)) return;
+    seen.add(v);
+    if (v instanceof Map) { for (const x of v.values()) walk(x, depth + 1); return; }
+    if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return; }
+    for (const [k, x] of Object.entries(v)) {
+      if (k === 'glyph' && typeof x === 'string' && x.trim()) out.add(x.trim());
+      else walk(x, depth + 1);
     }
-  } catch (err) {
-    // Non-blocking fallback
-  }
-  return defaultGlyphLibrary;
+  };
+  walk(data, 0);
+  return out;
 }
 
-if (typeof window !== 'undefined') {
-  syncGlyphsWithBackend().catch(() => {});
+const subGlyphNames = (g) => (g?.parts || []).map((pt) => pt && pt.glyph).filter((n) => typeof n === 'string' && n);
+
+// Drawings not loaded yet (including the smaller drawings that loaded ones are built from)
+export function missingGlyphs(names) {
+  const miss = new Set();
+  const seen = new Set();
+  const visit = (n, depth) => {
+    if (!n || seen.has(n) || depth > 6) return;
+    seen.add(n);
+    if (Glyph.PRIM.has(n) || n === '__cam') return;
+    const g = Glyph.LIB[n];
+    if (!g) { miss.add(n); return; }
+    subGlyphNames(g).forEach((s) => visit(s, depth + 1));
+  };
+  for (const n of names || []) visit(String(n).trim(), 0);
+  return [...miss];
+}
+
+let bundledLoad = null;
+// The full library bundled with the app (offline / server problem). Kept in its own file, fetched only when needed.
+function loadBundledLibrary() {
+  if (!bundledLoad) {
+    bundledLoad = import('./glyph_library.json')
+      .then((m) => { (m.default || []).forEach((g) => { if (g && g.name && !Glyph.LIB[g.name]) Glyph.addGlyph(g); }); })
+      .catch(() => { bundledLoad = null; });
+  }
+  return bundledLoad;
+}
+
+const notFound = new Set();   // names the server does not have (typos in lesson data): asked for once only
+const inFlight = new Map();   // name -> promise, so two boards asking for the same drawing make one request
+
+/** Loads the given drawings if they are not loaded yet. Resolves when they can be drawn (never rejects). */
+export async function ensureGlyphs(names) {
+  const want = missingGlyphs(names).filter((n) => !notFound.has(n));
+  if (!want.length) return;
+  const waits = want.filter((n) => inFlight.has(n)).map((n) => inFlight.get(n));
+  const ask = want.filter((n) => !inFlight.has(n));
+  if (ask.length) {
+    const p = (async () => {
+      try {
+        const res = await http.get('/api/glyphs/pick', { params: { names: ask.join(',') }, timeout: 15000 });
+        const list = res?.data?.success && Array.isArray(res.data.data) ? res.data.data : null;
+        if (!list) throw new Error('bad reply');
+        list.forEach((g) => Glyph.addGlyph(g));
+        ask.filter((n) => !Glyph.LIB[n]).forEach((n) => notFound.add(n));
+        // Smaller drawings the reply did not include: fetch those too (each name is asked for once)
+        const still = missingGlyphs(ask).filter((n) => !notFound.has(n) && !ask.includes(n));
+        if (still.length) await ensureGlyphs(still);
+      } catch (e) {
+        await loadBundledLibrary();
+      }
+    })();
+    ask.forEach((n) => inFlight.set(n, p));
+    p.finally(() => ask.forEach((n) => inFlight.delete(n)));
+    waits.push(p);
+  }
+  await Promise.all(waits);
 }
 
 export default Glyph;

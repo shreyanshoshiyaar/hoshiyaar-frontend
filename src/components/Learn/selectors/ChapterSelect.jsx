@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { chapterName } from '../../../utils/chapterName.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useNavigate } from 'react-router-dom';
-import heroChar from '../../../assets/images/heroChar.png';
+import heroChar from '../../../assets/images/heroChar.webp';
 import curriculumService from '../../../services/curriculumService.js';
 import NetworkError from '../../ui/NetworkError.jsx';
 

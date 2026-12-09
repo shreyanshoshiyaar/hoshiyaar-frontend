@@ -5,7 +5,7 @@ import { useAuth } from "../../../context/AuthContext.jsx";
 import { useAccess } from "../../../context/AccessContext.jsx";
 import { useShowPro } from "../../../hooks/useShowPro.js";
 import { useNavigate, useLocation } from "react-router-dom";
-import heroChar from "../../../assets/images/heroChar.png";
+import heroChar from "../../../assets/images/heroChar.webp";
 import RevisionStar from "../quiz/RevisionStar.jsx";
 import { ReviewProvider } from "../../../context/ReviewContext.jsx";
 import { useStars } from '../../../context/StarsContext.jsx';
@@ -13,25 +13,36 @@ import { useStars } from '../../../context/StarsContext.jsx';
 import authService from "../../../services/authService.js";
 import { progressKey } from "../../../utils/progressKey.js";
 // The animation library is fetched after the home screen is up, not before it
-const Lottie = React.lazy(() => import("lottie-react"));
+
+// Screens the dashboard switches to (tabs, popups) are loaded when first shown, not with the dashboard, so the
+// first screen appears sooner. The common ones are fetched quietly once the dashboard is up (preloadTabs), so
+// tapping a tab is still instant.
+const lazyScreen = (load, fallback = null) => {
+  const Inner = React.lazy(load);
+  const Screen = (props) => <React.Suspense fallback={fallback}><Inner {...props} /></React.Suspense>;
+  Screen.preload = () => load().catch(() => {});
+  return Screen;
+};
+const TAB_FALLBACK = <div className="min-h-[60vh]" />;
+const ExamDashboard = lazyScreen(() => import('../../features/ExamMode/ExamDashboard.jsx'), TAB_FALLBACK);
+const MobileLeaderboard = lazyScreen(() => import("../../layout/MobileLeaderboard.jsx"), TAB_FALLBACK);
+const DesktopLeaderboard = lazyScreen(() => import("../../layout/DesktopLeaderboard.jsx"), TAB_FALLBACK);
+const DesktopMore = lazyScreen(() => import("../../layout/DesktopMore.jsx"), TAB_FALLBACK);
+const MobileMore = lazyScreen(() => import("../../layout/MobileMore.jsx"), TAB_FALLBACK);
+const HomeworkHub = lazyScreen(() => import("../../homework/HomeworkHub.jsx"), TAB_FALLBACK);
+const ChallengesPage = lazyScreen(() => import("./ChallengesPage.jsx"), TAB_FALLBACK);
+const PaywallModal = lazyScreen(() => import('../../features/Subscription/PaywallModal.jsx'));
+const AllChaptersModal = lazyScreen(() => import('../modals/AllChaptersModal.jsx'));
+const GitaLanding = lazyScreen(() => import('../../worlds/GitaLanding.jsx'), TAB_FALLBACK);
+const PlansPage = lazyScreen(() => import('../../worlds/PlansPage.jsx'), TAB_FALLBACK);
 import NetworkError from "../../ui/NetworkError.jsx";
-// pathAnimationData will be fetched dynamically to avoid build/performance issues
 import SimpleLoading from '../../ui/SimpleLoading.jsx';
 import HyLoader from '../../ui/HyLoader.jsx';
 // The lesson map's loading lines (the cube loader, inside the page)
-const PATH_LINES = ['Laying out your lessons', 'Finding where you left off', 'Almost there'];
-import ExamDashboard from '../../features/ExamMode/ExamDashboard.jsx';
+import { useExamMode } from '../../../hooks/useExamMode.js';
 import MobileHome from "../../layout/MobileHome.jsx";
 import BottomNavigation from "../../layout/BottomNavigation.jsx";
-import MobileLeaderboard from "../../layout/MobileLeaderboard.jsx";
 import DesktopHomeDashboard from "../../layout/DesktopHomeDashboard.jsx";
-import DesktopLeaderboard from "../../layout/DesktopLeaderboard.jsx";
-import DesktopMore from "../../layout/DesktopMore.jsx";
-import MobileMore from "../../layout/MobileMore.jsx";
-import HomeworkHub from "../../homework/HomeworkHub.jsx";
-import ChallengesPage from "./ChallengesPage.jsx";
-import PaywallModal from '../../features/Subscription/PaywallModal.jsx';
-import AllChaptersModal from '../modals/AllChaptersModal.jsx';
 import DuolingoChapterView from "./DuolingoChapterView.jsx";
 import TrialTimerBar from "../../features/Subscription/TrialTimerBar.jsx";
 import { ProOfferHost } from "../../features/Subscription/ProOfferModal.jsx";
@@ -43,8 +54,6 @@ import { clarityEventOnce } from '../../../utils/clarity.js';
 import { useWorlds } from '../../../hooks/useWorlds.js';
 import { GitaFreeBar } from '../../worlds/GitaOffer.jsx';
 import { setLastWorld, getLastWorld, getLastGitaChapter, setLastGitaChapter, getLastLesson, setLastLesson } from '../../../utils/world.js';
-import GitaLanding from '../../worlds/GitaLanding.jsx';
-import PlansPage from '../../worlds/PlansPage.jsx';
 const DASHBOARD_VERSION = "V5.1-FREQ-3";
 
 // --- SVG Icons for the Dashboard ---
@@ -240,89 +249,6 @@ export const StartBadge = React.memo(({ color = "#2C6DEF" }) => (
 export const PurchasedBadge = React.memo(() => null);
 
 
-// Decorative Lottie animation placed along the path with a 3D Base (like DuoLingo)
-// Decorative Lottie animation placed along the path with a 3D Base (like DuoLingo)
-const PathAnimation = React.memo(({ data, offset, top, isMobileLayout }) => {
-  const sizeBase = isMobileLayout ? "w-[68px] h-[68px]" : "w-24 h-24 sm:w-26 sm:h-26 md:w-28 md:h-28 lg:w-32 lg:h-32";
-  const depth = "6px";
-  const containerRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
-  
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
-
-    return () => {
-      if (containerRef.current) {
-        observer.unobserve(containerRef.current);
-      }
-    };
-  }, []);
-
-  if (!data) return null;
-
-  return (
-    <div
-      ref={containerRef}
-      className="absolute pointer-events-none z-[200]"
-      style={{
-        width: isMobileLayout ? '190px' : '224px',
-        left: isMobileLayout 
-          ? `clamp(60px, calc(45% + ${offset}px), calc(100% - 60px))`
-          : `calc(50% + ${offset}px)`,
-        top: `${top}px`,
-        transform: 'translate(-50%, -50%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}
-    >
-      <div className={`relative ${sizeBase} scale-[1.1] flex items-center justify-center`}>
-        {/* 3D Base - Bottom Layer (Depth) */}
-        <div
-          className="absolute inset-0 rounded-full"
-          style={{
-            backgroundColor: '#adb9c7',
-            transform: `translateY(${depth})`
-          }}
-        />
-        {/* 3D Base - Top Layer (Surface) */}
-        <div
-          className="absolute inset-0 rounded-full border-2 border-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3)]"
-          style={{ backgroundColor: '#d1dae1' }}
-        />
-
-        {/* Lottie Animation */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className={`${isMobileLayout ? 'w-[190px] h-[190px] -translate-y-[80px]' : 'w-[224px] h-[224px] -translate-y-[94px]'}`}>
-            {isVisible && (
-              <React.Suspense fallback={null}>
-                <Lottie
-                  animationData={data}
-                  loop={true}
-                  style={{
-                    width: isMobileLayout ? '190px' : '224px',
-                    height: isMobileLayout ? '190px' : '224px',
-                    backgroundColor: 'transparent'
-                  }}
-                />
-              </React.Suspense>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-});
-
 export const PathNode = React.memo(({ status, onClick, disabled, color = "#2C6DEF", lightenFn, darkenFn, isDifficult = false, isDescriptive = false, isStory = false, offset = 0, isPaywallLocked = false, isPurchased = false, children }) => {
   const isCompleted = status === "completed";
   const isActive = status === "active";
@@ -470,6 +396,7 @@ const LearnDashboard = ({ onboardingData }) => {
   const { access, refresh: refreshAccess } = useAccess();
   // The Gita world is live (for this user) once a Gita chapter is published; admins see it with drafts
   const { gitaLive } = useWorlds();
+  const examMode = useExamMode();
   const showPro = useShowPro();
   const playedModuleSet = useMemo(() => new Set(access?.playedModuleIds || []), [access?.playedModuleIds]);
   const { resetModuleLedger, stars, syncFromServer, setTotal } = useStars();
@@ -477,7 +404,6 @@ const LearnDashboard = ({ onboardingData }) => {
   const location = useLocation();
 
   const [progress, setProgress] = useState([]);
-  const [pathAnimationData, setPathAnimationData] = useState(null);
   // Derive active tab from URL path — no useState needed
   const activeTab = (() => {
     const p = location.pathname;
@@ -635,6 +561,19 @@ const LearnDashboard = ({ onboardingData }) => {
   }, [user]);
 
   const [showChapters, setShowChapters] = useState(false);
+  // The chapters popup is loaded the first time it opens, then kept (so it can animate closed and reopen fast)
+  const chaptersOpenedRef = useRef(false);
+  if (showChapters) chaptersOpenedRef.current = true;
+  // Once the dashboard is up, quietly fetch the screens students open most, so tapping them is instant
+  useEffect(() => {
+    const go = () => {
+      const narrow = window.innerWidth < 768;
+      [narrow ? MobileLeaderboard : DesktopLeaderboard, narrow ? MobileMore : DesktopMore, PlansPage, AllChaptersModal, PaywallModal]
+        .forEach((screen) => screen.preload());
+    };
+    const t = setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
+    return () => clearTimeout(t);
+  }, []);
   const [chapterStats, setChapterStats] = useState({}); // { [chapterId]: { total, completed } }
   const [showSchoolPrompt, setShowSchoolPrompt] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -750,8 +689,18 @@ const LearnDashboard = ({ onboardingData }) => {
         console.warn('Failed to fetch weekly stars:', error);
       }
     };
-    const interval = setInterval(fetchWeekly, 60000);
-    return () => clearInterval(interval);
+    // Only while the app is on screen: no requests while it sits in the background. Coming back after a
+    // minute or more refreshes once straight away.
+    let last = Date.now();
+    const tick = () => {
+      if (document.hidden) return;
+      last = Date.now();
+      fetchWeekly();
+    };
+    const onVisible = () => { if (!document.hidden && Date.now() - last >= 60000) tick(); };
+    const interval = setInterval(tick, 60000);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
   }, [user?._id, stars]);
 
   // Palette for per-unit theming
@@ -889,6 +838,10 @@ const LearnDashboard = ({ onboardingData }) => {
   const LS_KEY_BASE_V2 = "lesson_progress_v2"; // New format with composite keys
   const LS_IDS_KEY_BASE = "lesson_completed_ids_v1";
   const USE_LOCAL_PROGRESS = true; // enable client-side caching so stars shift immediately
+  // When progress / finished lessons last came from the server. The catch-up refreshes below skip asking again
+  // within 10 s of the main load (they used to repeat both requests half a second after every Home open).
+  const lastServerSyncRef = useRef({ progress: 0, completed: 0 });
+  const FRESH_MS = 10000;
 
   // Load completed composite keys (new format) - recalculate key each time to ensure user is available
   const loadCompletedCompositeKeys = () => {
@@ -1059,9 +1012,10 @@ const LearnDashboard = ({ onboardingData }) => {
     if (!USE_LOCAL_PROGRESS) return;
     try {
       // First, try to refresh progress from database
-      if (user?._id) {
+      if (user?._id && Date.now() - lastServerSyncRef.current.progress >= FRESH_MS) {
         try {
           const response = await authService.getProgress(user._id);
+          lastServerSyncRef.current.progress = Date.now();
           if (response?.data) {
             // CRITICAL FIX: Filter progress by current subject to prevent collision
             const subjectProgress = response.data.filter(p => p.subject === subjectName);
@@ -1238,12 +1192,25 @@ const LearnDashboard = ({ onboardingData }) => {
         const extraChapterParams = user?._id
           ? { userId: user._id, classTitle: user?.classLevel || user?.classTitle || undefined }
           : {};
+        // The map the learner will most likely see (the chapter in the link, else their last one): its units and
+        // lessons are asked for now, alongside progress and chapters, instead of one after another afterwards.
+        // The requests below get the same answers from the shared cache (or wait for these).
+        try {
+          const earlyParams = new URLSearchParams(location.search);
+          const earlyId = earlyParams.get('chapterId') || preferredChapterId;
+          if (/^[0-9a-fA-F]{24}$/.test(String(earlyId || ''))) {
+            if (earlyParams.get('world') === 'gita' || String(earlyId) === getLastGitaChapter(user)) cur.getChapterById(earlyId).catch(() => {});
+            cur.listUnits(earlyId).catch(() => {});
+            cur.listModules(earlyId).catch(() => {});
+          }
+        } catch (_) { }
         const [progressResp, chaptersResp, summaryResp, completedModsResp] = await Promise.all([
           validUserId ? svc.getProgress(validUserId, { signal: ac2.signal }) : Promise.resolve({ data: [] }),
           cur.listChapters(finalBoard, finalSubject, extraChapterParams, { signal: ac2.signal }),
           validUserId ? svc.getSummary({ userId: validUserId, days: 7 }) : Promise.resolve({ data: {} }),
           validUserId ? svc.getCompletedModuleIds(validUserId, { subject: finalSubject }) : Promise.resolve({ data: { completedModuleIds: [] } }),
         ]);
+        if (validUserId) lastServerSyncRef.current = { progress: Date.now(), completed: Date.now() };
         console.log('Dashboard: API responses', { progressResp: progressResp?.data, chaptersResp: chaptersResp?.data });
         
         // Hydrate weekly stars instantly from parallel fetch
@@ -1468,12 +1435,26 @@ const LearnDashboard = ({ onboardingData }) => {
             finalModulesMapVar = nextMap;
             setUnitModulesMap((prev) => ({ ...nextMap }));
 
-            // Fetch each unit's modules in parallel and update state as they arrive
+            // All the chapter's lessons in one request (each comes with its unit, in the same order as asking unit
+            // by unit), sorted into units here. A unit not in that answer is still asked for on its own.
+            let byUnit = null;
+            if (units.some((u) => !u.virtual)) {
+              try {
+                const all = (await cur.listModules(ch._id))?.data;
+                if (Array.isArray(all)) {
+                  byUnit = {};
+                  for (const m of all) {
+                    const uid = String(m?.unitId?._id || m?.unitId || '');
+                    if (uid) (byUnit[uid] ||= []).push(m);
+                  }
+                }
+              } catch (_) { }
+            }
             const fetchPerUnit = async (u) => {
               if (u.virtual) return; // already set when virtual
               try {
-                const resp = await cur.listModulesByUnit(u._id, { signal: (new AbortController()).signal });
-                const list = resp?.data || [];
+                const list = byUnit?.[String(u._id)]
+                  || (await cur.listModulesByUnit(u._id, { signal: (new AbortController()).signal }))?.data || [];
                 nextMap[u._id] = list;
                 setUnitModulesMap((prev) => {
                   const updated = { ...(prev || {}), [u._id]: list };
@@ -1674,19 +1655,26 @@ const LearnDashboard = ({ onboardingData }) => {
           .default;
         const completedIds = loadCompletedIds();
         const nextStats = {};
-        for (let i = 0; i < chaptersList.length; i++) {
-          const ch = chaptersList[i];
-          try {
-            const mods = await cur.listModules(ch._id);
-            const modList = mods?.data || [];
-            const total = modList.length || 0;
-            // Completed: count modules whose IDs are in local completed id set
-            const completed = modList.reduce((acc, m) => acc + (completedIds.has(String(m?._id)) ? 1 : 0), 0);
-            nextStats[ch._id] = { total, completed };
-          } catch (_) {
-            nextStats[ch._id] = { total: 0, completed: 0 };
-          }
-          if (cancelled) return;
+        const count = (ids) => ({ total: ids.length, completed: ids.reduce((acc, id) => acc + (completedIds.has(String(id)) ? 1 : 0), 0) });
+        // Every chapter's lesson ids in one request; a server without it (older one) is asked chapter by chapter,
+        // all at once rather than one after another
+        let byChapter = null;
+        try {
+          const res = await cur.listChapterLessonIds(chaptersList.map((ch) => ch._id));
+          if (res?.data && typeof res.data === 'object' && !Array.isArray(res.data)) byChapter = res.data;
+        } catch (_) { }
+        if (cancelled) return;
+        if (byChapter) {
+          for (const ch of chaptersList) nextStats[ch._id] = count(byChapter[ch._id] || []);
+        } else {
+          await Promise.all(chaptersList.map(async (ch) => {
+            try {
+              const mods = await cur.listModules(ch._id);
+              nextStats[ch._id] = count((mods?.data || []).map((m) => m?._id));
+            } catch (_) {
+              nextStats[ch._id] = { total: 0, completed: 0 };
+            }
+          }));
         }
         if (!cancelled) setChapterStats(nextStats);
       } catch (_) { }
@@ -2131,8 +2119,10 @@ const LearnDashboard = ({ onboardingData }) => {
       return;
     }
     const debounce = setTimeout(async () => {
+      if (Date.now() - lastServerSyncRef.current.completed < FRESH_MS) return;
       try {
         const resp = await authService.getCompletedModuleIds(user._id, { subject: subjectName });
+        lastServerSyncRef.current.completed = Date.now();
         const ids = Array.isArray(resp?.data?.completedModuleIds) ? resp.data.completedModuleIds : [];
         const current = loadCompletedIds();
         ids.forEach((id) => current.add(String(id)));
@@ -2231,7 +2221,7 @@ const LearnDashboard = ({ onboardingData }) => {
           <div className="p-6 space-y-4">
             <div className="flex items-center justify-between mb-6">
               <img 
-                src="https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png" 
+                src="https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png" 
                 alt="HoshiYaar Logo" 
                 className="h-8 w-auto" 
               />
@@ -2325,7 +2315,7 @@ const LearnDashboard = ({ onboardingData }) => {
         <nav className="hidden md:flex md:w-60 p-4 space-y-1.5 border-r border-blue-200 flex-col justify-start shrink-0 bg-white shadow-lg z-10 overflow-y-auto">
           <div className="mb-3 px-1">
             <img 
-              src="https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png" 
+              src="https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png" 
               alt="HoshiYaar Logo" 
               className="h-10 w-auto" 
             />
@@ -2346,6 +2336,16 @@ const LearnDashboard = ({ onboardingData }) => {
             <NavPracticeIcon active={sideLearn} />
             <span>Learn</span>
           </a>
+          {examMode.visible && getLastWorld(user) !== 'gita' && (
+            <a
+              href="#"
+              onClick={(e) => { e.preventDefault(); navigate('/exam'); }}
+              className="flex items-center gap-3 py-2 px-3.5 rounded-xl text-base font-bold transition-colors text-gray-600 hover:bg-blue-50"
+            >
+              <NavExamIcon />
+              <span>Exam</span>
+            </a>
+          )}
           <a
             href="#"
             onClick={(e) => { e.preventDefault(); navigate('/ranks'); }}
@@ -2564,7 +2564,7 @@ const LearnDashboard = ({ onboardingData }) => {
           {fetchError ? (
             <NetworkError />
           ) : isLoading ? (
-              <HyLoader inline text="Loading your path" lines={PATH_LINES} />
+              <HyLoader inline text="Loading your path" />
             ) : (unitsList.length > 0 || modulesList.length > 0 || true) && (
               <div
                 id="tree-scroll-container"
@@ -3814,6 +3814,7 @@ const LearnDashboard = ({ onboardingData }) => {
         )}
 
         {/* Modern All Chapters Modal Dialog */}
+        {chaptersOpenedRef.current && (
         <AllChaptersModal
           isOpen={showChapters}
           onClose={() => setShowChapters(false)}
@@ -3828,6 +3829,7 @@ const LearnDashboard = ({ onboardingData }) => {
           adminViewMode={adminViewMode}
           onSelectChapter={handleChapterSelect}
         />
+        )}
 
         {/* My Unlocked Lessons (Pay As You Go) Modal */}
         {showPurchasedModal && (

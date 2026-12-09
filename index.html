@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="https://res.cloudinary.com/imq5966f/image/upload/v1791543890/img-to-link/wslwzocccttlxjc6ixjo.png" />
+    <link rel="icon" type="image/png" href="https://res.cloudinary.com/imq5966f/image/upload/f_png,w_96,c_limit/v1791543890/img-to-link/wslwzocccttlxjc6ixjo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Hoshiyaar Science: Learn CBSE Science Through Stories</title>
     <link rel="manifest" href="/manifest.json" />
@@ -26,6 +26,10 @@
     <!-- Google Fonts - 3 App Standard Fonts: Barlow Condensed (Headings), Fredoka (Dialogue & Character names), Nunito (UI & Controls) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Open the connections to the app's server and picture host while the page starts, not at the first request
+         (saves a connection setup, ~0.1-0.3 s on a phone). The API is called without cookies: crossorigin. -->
+    <link rel="preconnect" href="https://api.hoshiyaar.info" crossorigin>
+    <link rel="preconnect" href="https://res.cloudinary.com">
     <!-- Loaded without blocking the first frame: on slow or no internet the app shows at once (system fonts
          until these arrive) instead of a white screen -->
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Fredoka:wght@400;500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -136,7 +140,7 @@
     <div id="root">
       <!-- Text for search engines (sits under the loading screen; React replaces everything in #root).
            api/render.js swaps it for each public page's own text. -->
-      <!--seo--><div id="hy-seo"><h1>Hoshiyaar Science: Learn CBSE Science Through Stories</h1><p>Hoshiyaar Science turns every NCERT Science chapter into story lessons and mysteries, with quick practice after each one. Plus Bhagavad Gita for kids. Try free.</p><nav><a href="/start">Get started free</a> · <a href="/blogs">Science notes &amp; questions</a> · <a href="/about">About Hoshiyaar Science</a> · <a href="/contact">Contact</a> · <a href="/refund-policy">Refund policy</a> · <a href="/privacy-policy">Privacy policy</a></nav></div><!--/seo-->
+      <!--seo--><div id="hy-seo"><h1>Hoshiyaar Science: Learn CBSE Science Through Stories</h1><p>Hoshiyaar Science turns every NCERT Science chapter into story lessons and mysteries, with quick practice after each one. Plus Bhagavad Gita for kids. Try free.</p><h2>CBSE Science for Classes 6, 7, 8 and 9</h2><p>Each NCERT Science chapter becomes a short story or mystery that students solve, a blackboard lesson that explains the idea step by step, and quick practice questions (multiple choice, fill in the blanks, put in order) right after. Stars, streaks and a leaderboard keep students coming back. Classes 6 to 8 also have an Introduction to AI level.</p><h2>Bhagavad Gita for kids</h2><p>Gita World tells the Bhagavad Gita as stories for children, chapter by chapter, with the first lessons free.</p><h2>On the website and on Android</h2><p>Learn in any browser or with the free Hoshiyaar Science app on <a href="https://play.google.com/store/apps/details?id=com.hoshiyaarlearning.app">Google Play</a>. Free CBSE Science notes and important questions are in <a href="/blogs">Science notes</a>.</p><nav><a href="/start">Get started free</a> · <a href="/blogs">Science notes &amp; questions</a> · <a href="/about">About Hoshiyaar Science</a> · <a href="/contact">Contact</a> · <a href="/refund-policy">Refund policy</a> · <a href="/privacy-policy">Privacy policy</a></nav></div><!--/seo-->
       <!-- Shown from the very first frame, before the app's code has loaded; React replaces it.
            Uses only what is inside the app (no internet needed). -->
       <style>

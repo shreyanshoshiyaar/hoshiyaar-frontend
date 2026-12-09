@@ -5,6 +5,7 @@ import { useShowPro } from '../../hooks/useShowPro.js';
 import { vibrateLight } from '../../utils/vibrationService.js';
 import { useWorlds } from '../../hooks/useWorlds.js';
 import { getLastWorld } from '../../utils/world.js';
+import { useExamMode } from '../../hooks/useExamMode.js';
 
 
 const HomeIcon = ({ active }) => (
@@ -87,7 +88,10 @@ const BottomNavigation = () => {
   const learnPath = gitaLive ? (getLastWorld(user) === 'gita' ? '/gita' : '/science') : '/learn';
   const isPlans = path === '/plans' || path === '/subscription' || path === '/pricing' || path === '/gita-pro';
   const isHomework = path === '/homework' || path === '/home-work';
-  const isExam = path === '/exam';
+  const isExam = path === '/exam' || path.startsWith('/exam/');
+  // Exam mode: its own tab, shown only while the Science world is picked (never in the Gita world)
+  const exam = useExamMode();
+  const showExamTab = exam.visible && getLastWorld(user) !== 'gita';
   const isRanks = path === '/ranks';
   const isPro = path === '/subscription' || path === '/pricing';
   const isMore = path === '/more';
@@ -109,6 +113,16 @@ const BottomNavigation = () => {
         <LearnIcon active={isLearn} />
         <span className="text-[12.5px] font-black mt-0.5 tracking-tight leading-none">Learn</span>
       </button>
+
+      {showExamTab && (
+        <button 
+          onClick={() => { vibrateLight(); navigate('/exam', { replace: true }); }}
+          className={`flex flex-col items-center justify-center flex-1 mx-0.5 py-1.5 rounded-2xl relative transition-all active:scale-95 ${isExam ? 'bg-gradient-to-b from-[#A855F7] to-[#7C3AED] text-white shadow-[0_3px_0_0_#5B21B6]' : 'text-[#475569]'}`}
+        >
+          <ExamIcon active={isExam} />
+          <span className="text-[12.5px] font-black mt-0.5 tracking-tight leading-none">Exam</span>
+        </button>
+      )}
 
       <button 
         onClick={() => { vibrateLight(); navigate('/ranks', { replace: true }); }}

@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Navig
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ReviewProvider } from './context/ReviewContext.jsx';
 import { AccessProvider } from './context/AccessContext.jsx';
+import { useStars } from './context/StarsContext.jsx';
 
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
@@ -62,7 +63,19 @@ const DeleteAccountPage = lazy(() => import('./components/features/DeleteAccount
 const AndroidForcedInstall = lazy(() => import('./components/layout/AndroidForcedInstall.jsx'));
 const InteractiveStory = lazy(() => import('./components/features/InteractiveStory.jsx'));
 const ExamFlow = lazy(() => import('./components/features/ExamMode/ExamFlow.jsx'));
+// Exam mode (chapter exams with marks and a report to the parent)
+const ExamHome = lazy(() => import('./components/exam/ExamHome.jsx'));
+const ExamRun = lazy(() => import('./components/exam/ExamRun.jsx'));
+const ExamAttempts = lazy(() => import('./components/exam/ExamAttempts.jsx').then((m) => ({ default: m.ExamAttempts })));
+const ExamReview = lazy(() => import('./components/exam/ExamAttempts.jsx').then((m) => ({ default: m.ExamReview })));
+const ExamResults = lazy(() => import('./components/exam/ExamAttempts.jsx').then((m) => ({ default: m.ExamResults })));
 const MidLessonStreakModal = lazy(() => import('./components/Learn/modals/MidLessonStreakModal.jsx'));
+// The streak popup's code is fetched only when a streak is earned, and on its own: pages never wait for it
+function StreakPopup() {
+  const { midLessonStreakEarned } = useStars();
+  if (!midLessonStreakEarned) return null;
+  return <Suspense fallback={null}><MidLessonStreakModal /></Suspense>;
+}
 const SubscriptionPage = lazy(() => import('./components/features/Subscription/SubscriptionPage.jsx'));
 const GitaProPage = lazy(() => import('./components/worlds/GitaProPage.jsx'));
 const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboard.jsx'));
@@ -354,8 +367,12 @@ function App() {
     const isAndroid = /android/i.test(userAgent);
     const isBot = /bot|googlebot|crawler|spider|robot|crawling/i.test(userAgent);
     const isNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-    
-    return isAndroid && !isBot && !isNative;
+    // Reading pages (Science notes, About, Contact, policies) open straight to what was clicked, e.g. from a Google
+    // result: covering them with the install screen is a mobile ranking penalty (an "intrusive interstitial"), and
+    // Google's own crawler (a bot, let through above) would see different content from the visitor.
+    const isReadingPage = /^\/(blogs(\/|$)|about$|contact$|disclaimer$|privacy|terms|refund)/.test(window.location.pathname || '');
+
+    return isAndroid && !isBot && !isNative && !isReadingPage;
   };
 
   // Android phone browsers first see "Download the app"; "Continue on website" lets them play in the browser, and the
@@ -384,8 +401,8 @@ function App() {
             {/* Exam Mode Promo hidden per user request */}
             {/* <ExamModePromo /> */}
             <NavigationController />
+            <StreakPopup />
             <Suspense fallback={<LoadingPage />}>
-              <MidLessonStreakModal />
               <RouteErrorBoundary>
               <Routes>
                 {/* Public Routes */}
@@ -489,10 +506,11 @@ function App() {
                     </ProtectedRoute>
                   } 
                 />
-                <Route 
-                  path="/exam" 
-                  element={<Navigate to="/learn" replace />} 
-                />
+                <Route path="/exam" element={<ProtectedRoute><ErrorBoundary><ExamHome /></ErrorBoundary></ProtectedRoute>} />
+                <Route path="/exam/results" element={<ProtectedRoute><ErrorBoundary><ExamResults /></ErrorBoundary></ProtectedRoute>} />
+                <Route path="/exam/attempt/:attemptId" element={<ProtectedRoute><ErrorBoundary><ExamReview /></ErrorBoundary></ProtectedRoute>} />
+                <Route path="/exam/:chapterId/attempts" element={<ProtectedRoute><ErrorBoundary><ExamAttempts /></ErrorBoundary></ProtectedRoute>} />
+                <Route path="/exam/:chapterId" element={<ProtectedRoute><ErrorBoundary><ExamRun /></ErrorBoundary></ProtectedRoute>} />
                 <Route 
                   path="/homework" 
                   element={<Navigate to="/learn" replace />} 

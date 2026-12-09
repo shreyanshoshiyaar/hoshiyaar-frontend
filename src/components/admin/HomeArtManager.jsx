@@ -13,6 +13,7 @@ const FIELDS = [
   },
   { key: 'science', label: 'Science card', size: '1200 × 750 px (16:10)', hint: 'Title goes top-left, the button bar along the bottom. No text in the picture.' },
   { key: 'gita', label: 'Gita card', size: '1200 × 750 px (16:10)', hint: 'Title goes top-left, the button bar along the bottom. No text in the picture.' },
+  { key: 'exam', label: 'Exam mode card', size: '1200 × 750 px (16:10)', hint: 'Under the two worlds. Title goes top-left, the button bar along the bottom. No text in the picture.' },
   { key: 'backgroundDesktop', label: 'Page background (desktop, optional)', size: '1920 × 1080 px', hint: 'Shown on computers. Leave empty for the soft sky gradient.' },
 ];
 

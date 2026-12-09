@@ -192,7 +192,8 @@ export default function HomeProgressCards({
   const myRank = userIndex !== -1 && userIndex != null ? userIndex + 1 : user?.rank || '-';
   const myStreak = user?.streak || 0;
 
-  // Fallback: fetch chapters if none provided
+  // Fallback: fetch chapters only if the dashboard still hasn't passed any after a few seconds (it normally does
+  // straight away; asking at once sent a second, needless request on every home open)
   useEffect(() => {
     let cancelled = false;
     if (chapters.length > 0) return;
@@ -201,10 +202,10 @@ export default function HomeProgressCards({
       try {
         setLoading(true);
         const board = user?.board || 'CBSE';
-        const classLevel = user?.classLevel || user?.class || user?.classTitle || 'Class 6';
+        const classLevel = String(user?.classLevel || user?.class || user?.classTitle || '6').replace(/^class\s*/i, '');
         const subject = user?.subject || 'Science';
 
-        const res = await curriculumService.listChapters(board, classLevel, subject);
+        const res = await curriculumService.listChapters(board, subject, { classTitle: classLevel });
         const list = res?.data || [];
         if (!cancelled && Array.isArray(list) && list.length > 0) {
           setChapters(list);
@@ -228,11 +229,12 @@ export default function HomeProgressCards({
       }
     };
 
-    fetchFallback();
+    const timer = setTimeout(fetchFallback, 4000);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [chapters.length, user]);
+  }, [chapters.length, user?.board, user?.subject, user?.classLevel]);
 
   // Chapters pinned to a spot for every class (Admin → Content → "For every class"), e.g. an AI chapter
   const [globalPins, setGlobalPins] = useState(() => {
@@ -492,7 +494,7 @@ export default function HomeProgressCards({
       {/* 1. TOP HEADER (Logo) - hidden on desktop, where the sidebar already shows it */}
       <div className="flex items-center justify-between gap-2 w-full mb-3 lg:hidden">
         <img
-          src="https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png"
+          src="https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png"
           alt="HoshiYaar Logo"
           className="h-9 sm:h-12 w-auto drop-shadow-xs shrink-0"
         />

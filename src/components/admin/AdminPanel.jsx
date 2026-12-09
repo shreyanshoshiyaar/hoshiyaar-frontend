@@ -12,7 +12,8 @@ const ContentEditor = lazy(() => import('./ContentEditor'));
 const BlogManager = lazy(() => import('./BlogManager'));
 const SystemSettingsManager = lazy(() => import('./SystemSettingsManager'));
 const UserAnalytics = lazy(() => import('./UserAnalytics'));
-const ExamManager = lazy(() => import('./ExamManager'));
+// Exam mode question bank per chapter (the older exam setup, ExamManager.jsx, is no longer used by the app)
+const ExamQuestionsManager = lazy(() => import('./ExamQuestionsManager'));
 const NotificationAnalytics = lazy(() => import('./NotificationAnalytics'));
 const WhatsappCampaigns = lazy(() => import('./WhatsappCampaigns'));
 const CloudinaryUsage = lazy(() => import('./CloudinaryUsage'));
@@ -849,8 +850,8 @@ const AdminPanel = () => {
           {/* Exam Manager */}
           {selectedChapter && activeTab === 'exams' && (
             <div className="mt-8 border-t border-slate-200 pt-8">
-              <h2 className="text-2xl font-black text-slate-800 mb-4 px-2">Exam Configuration</h2>
-              <ExamManager 
+              <h2 className="text-2xl font-black text-slate-800 mb-4 px-2">Exam questions</h2>
+              <ExamQuestionsManager 
                 chapterId={selectedChapter}
                 chapterTitle={chapters.find(c => c._id === selectedChapter)?.title || ''}
               />

@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { isUserAdmin } from '../../../utils/adminCheck.js';
-import heroChar from '../../../assets/images/heroChar.png'; // Fallback image
+import heroChar from '../../../assets/images/heroChar.webp'; // Fallback image
 
 const HexagonRankIcon = ({ rank }) => (
   <div className="relative w-12 h-12 flex items-center justify-center">

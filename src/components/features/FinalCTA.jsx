@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import HoshiPencil from '../../assets/images/Hoshi Pencil.webp';
 import HoshiScience from '../../assets/images/Hoshi Science.webp';
-const HoshiYaarLogo = "https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png";
+const HoshiYaarLogo = "https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png";
 
 const FinalCTA = () => (
     <section className="relative overflow-hidden bg-gray-50">

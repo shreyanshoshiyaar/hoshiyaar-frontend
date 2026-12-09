@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import authService from '../../../services/authService';
 import SimpleLoading from '../../ui/SimpleLoading';
 import NetworkError from '../../ui/NetworkError.jsx';
+import { sizedImageUrl } from '../../../utils/lessonImages.js';
 
 const BlogList = () => {
   const [blogs, setBlogs] = useState([]);
@@ -51,7 +52,7 @@ const BlogList = () => {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <h1 className="flex-grow text-center text-lg font-black text-blue-900 uppercase tracking-tight mr-10">Blogs & Articles</h1>
+        <h1 className="flex-grow text-center text-lg font-black text-blue-900 uppercase tracking-tight mr-10">CBSE Science Notes & Questions</h1>
       </div>
       <div className="pt-24 px-4 h-full flex items-center justify-center">
         <NetworkError />
@@ -71,7 +72,7 @@ const BlogList = () => {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <h1 className="flex-grow text-center text-lg font-black text-blue-900 uppercase tracking-tight mr-10">Blogs & Articles</h1>
+        <h1 className="flex-grow text-center text-lg font-black text-blue-900 uppercase tracking-tight mr-10">CBSE Science Notes & Questions</h1>
       </div>
 
       <div className="pt-24 px-4 mb-6">
@@ -166,14 +167,15 @@ const BlogList = () => {
 
             return (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredBlogs.map((blog) => (
+                {filteredBlogs.map((blog, i) => (
                   <Link 
                     key={blog._id} 
                     to={`/blogs/${blog.category || 'general'}/${blog.slug || blog._id}`}
                     className="bg-white rounded-[32px] overflow-hidden shadow-sm border border-gray-100 active:scale-[0.98] transition-all cursor-pointer hover:shadow-md hover:border-blue-100 flex flex-col h-full block"
                   >
                     {blog.image && (
-                      <img src={blog.image} alt={blog.title} className="w-full h-48 object-cover" />
+                      // Card-sized copy; only the first two load at once, the rest as they scroll into view
+                      <img src={sizedImageUrl(blog.image, 800)} alt={blog.title} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" width="800" height="448" className="w-full h-48 object-cover" />
                     )}
                     <div className="p-6 flex flex-col flex-grow">
                       <div className="flex gap-2 mb-2 flex-wrap">

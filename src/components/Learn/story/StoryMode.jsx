@@ -313,7 +313,7 @@ export default function StoryMode() {
           // Stories open straight from the chapter map, so count the lesson against the
           // trial here (as ModuleEntryRedirect does for other lessons) before loading it
           try {
-            const started = await paymentService.startLesson(targetModuleId);
+            const started = await paymentService.startLessonOnce(targetModuleId);
             if (!isMounted) return;
             if (started?.access) setAccess(started.access);
             if (started?.hasAccess === false) {
@@ -325,7 +325,7 @@ export default function StoryMode() {
             // Network trouble: carry on; the lesson content endpoint still enforces access
           }
           try {
-            const resp = await curriculumService.listCurriculumItems(targetModuleId);
+            const resp = await curriculumService.listCurriculumItems(targetModuleId, { staleOk: true });
             const rawItems = resp?.data || [];
             if (rawItems.length > 0) {
               const isNew = isNewStyleStory({

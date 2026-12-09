@@ -4,5 +4,9 @@ Allow: /blogs/
 Allow: /assets/
 Allow: /*.css
 Allow: /*.js
+# Private areas (sign-in needed) and the site's server functions: nothing for search engines there
+Disallow: /admin
+Disallow: /teacher
+Disallow: /api/
 
 Sitemap: https://hoshiyaar.info/sitemap-index.xml

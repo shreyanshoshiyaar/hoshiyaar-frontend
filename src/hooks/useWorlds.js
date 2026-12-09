@@ -8,10 +8,18 @@ import { useAuth } from '../context/AuthContext.jsx';
 const cache = new Map(); // account -> { at, chapters }
 const TTL = 5 * 60 * 1000;
 const listeners = new Set();
+// The bottom bar, side menu and dashboard all ask at the same moment: they share one request
+const inflight = new Map();
 
-const load = async (who) => {
+const load = (who) => {
   const hit = cache.get(who);
-  if (hit && Date.now() - hit.at < TTL) return hit.chapters;
+  if (hit && Date.now() - hit.at < TTL) return Promise.resolve(hit.chapters);
+  if (!inflight.has(who)) inflight.set(who, fetchChapters(who).finally(() => inflight.delete(who)));
+  return inflight.get(who);
+};
+
+const fetchChapters = async (who) => {
+  const hit = cache.get(who);
   try {
     const res = await curriculumService.listWorldChapters('gita');
     const chapters = Array.isArray(res?.data) ? res.data : [];

@@ -6,6 +6,8 @@ import squadImage from '../../assets/images/solve_squad_characters.webp';
 import gitaArt from '../../assets/images/gita_hero.webp';
 import StatusIcon from './StatusIcon.jsx';
 import { gitaFreeTotal, gitaFreeLeft } from './GitaOffer.jsx';
+import { useNavigate } from 'react-router-dom';
+import { useExamMode } from '../../hooks/useExamMode.js';
 
 // Home with two big world cards (Science, Gita) on an illustrated page background, per the client's design.
 // The three pictures (page background, Science card, Gita card) come from the "home_art" setting, so they can be
@@ -39,6 +41,13 @@ const FALLBACK = {
     img: 'right-0 top-0 h-full w-[62%] object-cover object-center',
     scrim: 'linear-gradient(to right, #3A0F04 0%, #3A0F04 36%, rgba(58,15,4,0.55) 48%, rgba(58,15,4,0) 64%), linear-gradient(to top, rgba(28,8,2,0.75) 0%, rgba(28,8,2,0.25) 30%, rgba(28,8,2,0) 50%)',
   },
+  // Exam mode: the client's picture (a child answering, parent with the report); "exam" in home_art replaces it
+  exam: {
+    bg: 'linear-gradient(135deg, #3B7BFB 0%, #1550D8 55%, #0A3DAA 100%)',
+    src: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1796811136/img-to-link/ylnwupdkim2f6ouhqkqq.webp',
+    img: 'inset-0 w-full h-full object-cover',
+    scrim: 'linear-gradient(160deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 45%), linear-gradient(to top, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 30%)',
+  },
 };
 // With the client's full-card art: a soft shade behind the title (top left) and the button row (bottom)
 const ART_SCRIM = 'linear-gradient(160deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0) 42%), linear-gradient(to top, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 30%)';
@@ -55,7 +64,7 @@ const BookIcon = () => (
   </svg>
 );
 
-const Door = ({ world, art, title, line, sub, cta, status, onClick }) => {
+const Door = ({ world, art, title, tag = 'World', line, sub, cta, status, badge, onClick }) => {
   const f = FALLBACK[world];
   return (
     <button
@@ -69,12 +78,13 @@ const Door = ({ world, art, title, line, sub, cta, status, onClick }) => {
         : <img src={f.src} alt="" aria-hidden="true" className={`pointer-events-none absolute ${f.img} max-w-none`} decoding="async" />}
       <span className="pointer-events-none absolute inset-0" style={{ background: art ? ART_SCRIM : f.scrim }} aria-hidden="true" />
 
+      {badge && <span className="absolute right-3 top-3 rounded-lg bg-[#FFD84D] px-2 py-0.5 text-[11px] font-black text-[#3D2A00] shadow-[0_2px_6px_rgba(0,0,0,0.2)]">{badge}</span>}
       {/* Title: top left */}
       <div className="absolute left-5 top-4" style={{ textShadow: TEXT_SHADOW }}>
         <p className="text-[36px] font-black uppercase leading-[0.95] tracking-[0.03em]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>{title}</p>
         <div className="mt-1 flex items-center gap-2" aria-hidden="true">
           <span className="h-[2px] w-6 rounded-full bg-white/90" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.35em]">World</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.35em]">{tag}</span>
           <span className="h-[2px] w-6 rounded-full bg-white/90" />
         </div>
       </div>
@@ -100,6 +110,24 @@ const Door = ({ world, art, title, line, sub, cta, status, onClick }) => {
     </button>
   );
 };
+
+// Exam mode: its own card under the two worlds (not part of Science), drawn like them. Shows the last exam once
+// there is one.
+const chapterShort = (t) => String(t || '').replace(/^Chapter\s*\d+\s*[:.\-]\s*/i, '').trim() || String(t || '');
+const ExamCard = ({ art, last, onClick }) => (
+  <Door
+    world="exam"
+    art={art}
+    title="Exam"
+    tag="Mode"
+    badge="NEW"
+    status={last ? { icon: 'star', text: `Last ${last.score}/${last.maxScore} · ${chapterShort(last.chapterTitle)}` } : { text: 'Chapter exams with marks' }}
+    line="Your report goes to Mummy or Papa"
+    sub={last ? `${last.left} left this month` : ''}
+    cta={last ? 'Retake' : 'Start'}
+    onClick={onClick}
+  />
+);
 
 // The one extra on Home: share HoshiYaar with friends (WhatsApp)
 const ShareRow = ({ onClick }) => (
@@ -152,6 +180,8 @@ export default function WorldHome({
 }) {
   const now = useMinuteTick();
   const art = useHomeArt();
+  const navigate = useNavigate();
+  const exam = useExamMode();
   const gitaFreeDone = Boolean(gita && gitaFreeLeft(gita) && gitaFreeLeft(gita).left <= 0);
 
   const scienceDoor = (
@@ -222,6 +252,11 @@ export default function WorldHome({
         <div className={isMobile ? 'flex flex-col gap-4' : 'grid grid-cols-2 gap-5'}>
           {doors}
         </div>
+        {exam.visible && (
+          <div className={isMobile ? 'mt-4' : 'mt-5 grid grid-cols-2 gap-5'}>
+            <ExamCard art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />
+          </div>
+        )}
         <ShareRow onClick={onShare} />
       </div>
       </div>

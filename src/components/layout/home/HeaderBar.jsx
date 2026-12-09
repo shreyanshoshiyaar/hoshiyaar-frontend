@@ -1,6 +1,6 @@
 import React from 'react';
 
-const LOGO_URL = 'https://res.cloudinary.com/imq5966f/image/upload/v1791543780/img-to-link/bihseec7aigbmau4amnd.png';
+const LOGO_URL = 'https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png';
 
 // Dark blue pill: icon on the left, value over label on the right
 // wide: the centred Home header gives each pill more room

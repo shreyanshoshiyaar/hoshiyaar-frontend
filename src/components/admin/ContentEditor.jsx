@@ -43,7 +43,8 @@ const ContentEditor = ({
     try {
       setLoading(true);
       setError('');
-      const response = await curriculumService.listItems(moduleId);
+      // Original picture links: the editor saves what it loads, so it must not get the light copies
+      const response = await curriculumService.listItems(moduleId, { originalImages: true });
       const sortedItems = (response.data || []).sort((a, b) => (a.order || 0) - (b.order || 0));
       // Ensure rearrange items have words initialized and descriptive items have modelAnswers
       const normalizedItems = sortedItems.map(item => {

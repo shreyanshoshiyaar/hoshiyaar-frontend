@@ -8,33 +8,35 @@ const MaintenancePrompt = () => {
     const [loading, setLoading] = useState(true);
     const location = useLocation();
 
+    // Checked when the app opens, then every minute while it is on screen (every 15 seconds while the maintenance
+    // screen shows, so it goes away soon after), and again when the learner comes back to the app. It used to ask
+    // every 10 seconds the whole time the app was open, with a new link each time (nothing could be reused).
     useEffect(() => {
+        let timer = null;
+        let alive = true;
+        let on = false;
+        const schedule = () => {
+            clearTimeout(timer);
+            if (alive && !document.hidden) timer = setTimeout(checkMaintenance, on ? 15000 : 60000);
+        };
         const checkMaintenance = async () => {
             try {
-                const response = await axios.get(`${getApiBase()}/api/settings/maintenance_mode?t=${new Date().getTime()}`);
+                const response = await axios.get(`${getApiBase()}/api/settings/maintenance_mode`);
                 // Assume it can be a string "true" or boolean true depending on how it was saved
-                if (response.data && (response.data.value === true || response.data.value === 'true')) {
-                    setIsMaintenance(true);
-                } else {
-                    setIsMaintenance(false);
-                }
+                on = Boolean(response.data && (response.data.value === true || response.data.value === 'true'));
+                if (alive) setIsMaintenance(on);
             } catch (error) {
-                console.error('Failed to check maintenance mode:', error);
-                // In case of error (e.g. backend down), we could optionally set it to true,
-                // but the user's preference wasn't explicitly stated, so let's fail open.
+                // Backend unreachable: fail open (the app's own error screens handle a server that is down)
             } finally {
-                setLoading(false);
+                if (alive) setLoading(false);
+                schedule();
             }
         };
+        const onVisible = () => { if (document.hidden) clearTimeout(timer); else checkMaintenance(); };
 
         checkMaintenance();
-        
-        // Poll every 10 seconds to automatically dismiss when maintenance is over
-        const interval = setInterval(() => {
-            checkMaintenance();
-        }, 10000);
-        
-        return () => clearInterval(interval);
+        document.addEventListener('visibilitychange', onVisible);
+        return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
     }, []);
 
     // Never block the admin panel
