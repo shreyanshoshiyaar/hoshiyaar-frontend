@@ -242,21 +242,18 @@ export default function WorldHome({
       )}
       <div className="relative">
       <HeaderBar stars={stars} myRank={myRank} myStreak={myStreak} centered />
-      <div className={isMobile ? 'px-4' : 'max-w-4xl mx-auto px-4'}>
+      {/* Desktop: Science, Gita and Exam side by side in one row (wider page so each card keeps its phone size) */}
+      <div className={isMobile ? 'px-4' : `${exam.visible ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4`}>
         <div className="mt-4 mb-4 px-1 flex items-start gap-1">
           <div>
             {firstName && <p className="text-[17px] font-semibold text-[#1E2A4A]">Hi {firstName},</p>}
             <p className="text-[28px] font-black leading-tight text-[#0F1B3D]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>Where to today?</p>
           </div>
         </div>
-        <div className={isMobile ? 'flex flex-col gap-4' : 'grid grid-cols-2 gap-5'}>
+        <div className={isMobile ? 'flex flex-col gap-4' : `grid grid-cols-2 ${exam.visible ? 'lg:grid-cols-3' : ''} gap-5`}>
           {doors}
+          {exam.visible && <ExamCard art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />}
         </div>
-        {exam.visible && (
-          <div className={isMobile ? 'mt-4' : 'mt-5 grid grid-cols-2 gap-5'}>
-            <ExamCard art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />
-          </div>
-        )}
         <ShareRow onClick={onShare} />
       </div>
       </div>
