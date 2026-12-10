@@ -89,10 +89,14 @@ const NumberSheet = ({ chapter, onClose, onSaved }) => (
 
 function ChapterCard({ c, data, onPro, onNeedNumber, navigate }) {
   if (c.locked) {
+    // Not in the free plan: say plainly that this chapter's exam unlocks with Pro, and open the Pro sheet on tap
     return (
-      <button type="button" onClick={onPro} className="mb-2.5 block w-full rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3 text-left">
-        <div className="flex items-center justify-between gap-2"><b className="text-[15px]">{c.title}</b><Pill tone="pro">PRO 🔒</Pill></div>
-        <small className="font-bold text-[#55637D]">Unlock with Pro</small>
+      <button type="button" onClick={onPro} aria-label={`${c.title}: unlocks with HoshiYaar Pro`} className="mb-2.5 block w-full rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3 text-left shadow-[0_3px_0_0_#F1DDA6]">
+        <div className="flex items-start justify-between gap-2"><b className="text-[15.5px] leading-snug text-[#111B33]" style={DISPLAY}>{c.title}</b><Pill tone="pro">PRO 🔒</Pill></div>
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#FFF3D6] px-3 py-2">
+          <span className="text-[13px] font-extrabold text-[#6B4A00]">🔒 This exam unlocks with HoshiYaar Pro</span>
+          <span className="shrink-0 text-[12.5px] font-black text-[#B7791F]">See plans ›</span>
+        </div>
       </button>
     );
   }
@@ -103,7 +107,7 @@ function ChapterCard({ c, data, onPro, onNeedNumber, navigate }) {
   const history = () => navigate(`/exam/${c.chapterId}/attempts`);
   return (
     <Card className="shadow-[0_3px_0_0_#DDE6F5]">
-      <div className="flex items-start justify-between gap-2"><b className="text-[15.5px] leading-snug" style={DISPLAY}>{c.title}</b><Marks>{c.maxScore != null ? `${c.maxScore} marks` : `${c.questionCount} Qs`}</Marks></div>
+      <div className="flex items-start justify-between gap-2"><b className="text-[15.5px] leading-snug" style={DISPLAY}>{c.title}</b><span className="flex shrink-0 items-center gap-1.5">{!data.pro && c.free && <Pill tone="green">FREE</Pill>}<Marks>{c.maxScore != null ? `${c.maxScore} marks` : `${c.questionCount} Qs`}</Marks></span></div>
       {c.best != null && (
         <div className="mt-1.5 flex items-center gap-2">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EEF2F8]">
@@ -247,7 +251,7 @@ export default function ExamHome() {
           {/* The parent number only matters once an exam can be taken (Pro, or a free chapter if the setting gives some) */}
           {chapters.some((c) => !c.locked) && <ParentNumber data={data} onSaved={(r) => setData({ ...data, ...r })} />}
           {data.pro ? null : Number(data.freeChapters) > 0 ? (
-            <Pill tone="pro" className="mb-2.5">{Number(data.freeChapters) >= 999 ? `Free plan: ${data.attemptsPerMonth} exams a month on each chapter` : `Free plan: exams on ${data.freeChapters} chapter${Number(data.freeChapters) === 1 ? '' : 's'} · Pro gets them all`}</Pill>
+            <Pill tone="pro" className="mb-2.5">{Number(data.freeChapters) >= 999 ? `Free plan: ${data.attemptsPerMonth} exams a month on each chapter` : `Free plan: ${data.freeChapters} chapter${Number(data.freeChapters) === 1 ? '' : 's'} free · the rest unlock with Pro 🔒`}</Pill>
           ) : (
             <div className="mb-2.5 rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3">
               <b className="block text-[15px] text-[#111B33]">Exam mode comes with HoshiYaar Pro 🔒</b>
