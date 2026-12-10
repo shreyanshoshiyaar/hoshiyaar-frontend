@@ -89,15 +89,13 @@ const NumberSheet = ({ chapter, onClose, onSaved }) => (
 
 function ChapterCard({ c, data, onPro, onNeedNumber, navigate }) {
   if (c.locked) {
-    // Not in the free plan: say plainly that this chapter's exam unlocks with Pro, and open the Pro sheet on tap
+    // Not in the free plan: one gold "Unlock with Pro" button that goes straight to the Pro page
+    const toPro = () => navigate('/subscription');
     return (
-      <button type="button" onClick={onPro} aria-label={`${c.title}: unlocks with HoshiYaar Pro`} className="mb-2.5 block w-full rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3 text-left shadow-[0_3px_0_0_#F1DDA6]">
+      <div className="mb-2.5 rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3 shadow-[0_3px_0_0_#F1DDA6]">
         <div className="flex items-start justify-between gap-2"><b className="text-[15.5px] leading-snug text-[#111B33]" style={DISPLAY}>{c.title}</b><Pill tone="pro">PRO 🔒</Pill></div>
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-[#FFF3D6] px-3 py-2">
-          <span className="text-[13px] font-extrabold text-[#6B4A00]">🔒 This exam unlocks with HoshiYaar Pro</span>
-          <span className="shrink-0 text-[12.5px] font-black text-[#B7791F]">See plans ›</span>
-        </div>
-      </button>
+        <Btn kind="gold" className="!mb-0 !mt-2 !min-h-[44px] !py-2 !text-[15px]" onClick={toPro} aria-label={`${c.title}: unlock with HoshiYaar Pro`}>🔒 Unlock with Pro</Btn>
+      </div>
     );
   }
   const limit = data.attemptsPerMonth;
