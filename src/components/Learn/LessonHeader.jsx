@@ -3,6 +3,7 @@ import ProgressBar from '../ui/ProgressBar.jsx';
 import { StarCounter } from '../../context/StarsContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { isUserAdmin } from '../../utils/adminCheck.js';
+import LessonLanguageSwitch from './LessonLanguageSwitch.jsx';
 
 export default function LessonHeader({
   onBack,
@@ -132,6 +133,7 @@ export default function LessonHeader({
         style={{ fontFamily: "'Nunito', sans-serif" }}
         className="flex items-center gap-1 sm:gap-2 md:gap-3 flex-shrink-0"
       >
+        <LessonLanguageSwitch dark={isDark} />
         {rightExtra}
 
         {/* Skip is an admin tool for moving through lessons; students don't see it */}

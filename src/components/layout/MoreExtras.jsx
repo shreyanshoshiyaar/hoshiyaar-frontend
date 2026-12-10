@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { isVibrationEnabled, setVibrationEnabled, vibrateMedium } from '../../utils/vibrationService.js';
 import { getMicStatus, requestMic, openAppSettings, micRemindersOff, setMicRemindersOff } from '../../utils/micPermission.js';
 import { checkForUpdate, installedAppVersion, openPlayStore } from '../../utils/appUpdate.js';
+import { setLessonLang, useLessonLang } from '../../utils/lessonLanguage.js';
 
 // HoshiYaar's WhatsApp support line
 export const SUPPORT_WHATSAPP = '918310532323';
@@ -74,6 +75,45 @@ export function VibrationRow({ className = '' }) {
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
       </span>
     </button>
+  );
+}
+
+/**
+ * Lesson language (English / Hinglish) for chapters that have a Hinglish version. Same choice as the
+ * pop-up and the switch on the chapter map and in lessons; saved to the account.
+ */
+export function LessonLanguageRow({ className = '', compact = false }) {
+  const { user } = useAuth();
+  const lang = useLessonLang();
+  return (
+    <div className={`w-full flex items-center justify-between gap-3 ${compact ? 'px-4 py-2.5' : 'p-4'} ${className}`}>
+      <div className="flex items-center gap-3 min-w-0">
+        {!compact && (
+          <div className="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.05 9.5A18 18 0 016.4 9m6.1 9h7M11 21l5-10 5 10M12.75 5C11.8 10.8 8.1 15.6 3 18.13" />
+            </svg>
+          </div>
+        )}
+        <div className="text-left min-w-0">
+          <span className={`block font-bold ${compact ? 'text-xs text-gray-700' : 'text-sm text-blue-900'}`}>Lesson language</span>
+          <span className="block text-[11px] font-semibold text-slate-500">For chapters ready in Hinglish</span>
+        </div>
+      </div>
+      <div role="group" aria-label="Lesson language" className="flex items-center rounded-full p-0.5 bg-slate-100 border border-slate-200 shrink-0">
+        {[['en', 'English'], ['hi', 'Hinglish']].map(([l, label]) => (
+          <button
+            key={l}
+            type="button"
+            aria-pressed={lang === l}
+            onClick={() => setLessonLang(l, user)}
+            className={`rounded-full px-3 h-8 text-xs font-black transition-all active:scale-95 ${lang === l ? 'bg-[#2C6DEF] text-white shadow-sm' : 'text-slate-500'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

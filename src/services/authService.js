@@ -66,6 +66,9 @@ const logoutDevice = (token) => api.post('/api/auth/logout', {}, { headers: { Au
 const renewToken = (token) => api.post('/api/auth/renew-token', {}, { headers: { Authorization: `Bearer ${token}` } });
 // The world (science / gita) the learner opened last, shown first on Home
 const setLastWorld = (world) => api.put('/api/auth/last-world', { world });
+const setLessonLanguage = (lang) => api.put("/api/auth/lesson-language", { lang });
+// Ask the server to make all of a lesson's audio now (lang hi or en) (it carries on in the background)
+const warmHinglishLesson = (moduleId, lang = "hi") => api.post("/api/ai/tts-hi/warm", { moduleId, lang });
 
 // Blocked by the 3-device limit: sign one of the other devices out and finish signing in here
 const signOutOtherDeviceAndLogin = ({ ticket, deviceSessionId, guestUserId }, opts) =>
@@ -329,6 +332,8 @@ const authService = {
   logoutDevice,
   renewToken,
   setLastWorld,
+  setLessonLanguage,
+  warmHinglishLesson,
   updateOnboarding,
   updateProfile,
   updateActivity,

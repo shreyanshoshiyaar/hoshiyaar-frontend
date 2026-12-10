@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { api } from '../../services/apiClient.js';
 import { getApiBase } from '../../utils/apiBase.js';
+import HinglishVoiceManager from './HinglishVoiceManager.jsx';
 
 // Same site-wide pace the backend adds on top of each character's rate (SITE_PACE_PERCENT in
 // routes/aiRoutes.js), so a preview sounds like the lesson does.
@@ -225,6 +226,8 @@ export default function AudioVoiceManager() {
           <span>{errorMsg}</span>
         </div>
       )}
+
+      <HinglishVoiceManager />
 
       {/* Global Speed & Test Controls Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">

@@ -1,3 +1,4 @@
+import LessonLanguageSwitch from '../LessonLanguageSwitch.jsx';
 import AllChaptersButton from '../../ui/AllChaptersButton.jsx';
 import { chapterName } from '../../../utils/chapterName.js';
 import React, { useEffect, useState, useMemo, useLayoutEffect, useCallback, useRef } from "react";
@@ -1338,7 +1339,8 @@ const LearnDashboard = ({ onboardingData }) => {
             homePin: raw.homePin ?? null,
             iconUrl: raw.iconUrl || null,
             iconEmoji: raw.iconEmoji || null,
-            homeTag: raw.homeTag?.text ? raw.homeTag : null
+            homeTag: raw.homeTag?.text ? raw.homeTag : null,
+            hinglish: raw.hinglish === true
           } : null;
         };
         const normalizedChapters = (listCh || [])
@@ -2641,6 +2643,8 @@ const LearnDashboard = ({ onboardingData }) => {
                                       <AllChaptersButton onClick={() => setShowChapters(true)} />
                                     </div>
                                   </div>
+                                  {/* Lesson language on its own line, full words, so students understand it */}
+                                  <LessonLanguageSwitch variant="map" wide show={!!findActiveChapter()?.hinglish} chapterId={findActiveChapter()?._id} />
                                 </div>
                               </div>
                             ) : (
@@ -2667,6 +2671,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2">
+                                  <LessonLanguageSwitch variant="map" show={!!findActiveChapter()?.hinglish} chapterId={findActiveChapter()?._id} />
                                   <AllChaptersButton size="md" hideLabelOnMobile onClick={() => setShowChapters(true)} />
                                   {/* Debug button to clear false completions */}
                                   <button
@@ -2940,6 +2945,7 @@ const LearnDashboard = ({ onboardingData }) => {
                             <DuolingoChapterView
                               chapterId={chapterId}
                               chapterTitle={chapterTitle}
+                              hinglish={!!activeChapterObj?.hinglish}
                               chapterBg={activeChapterObj?.backgroundImage || activeChapterObj?.bgImage || null}
                               subjectName={isGitaChapter ? 'Gita' : subjectName}
                               visibleUnits={visibleUnits}
@@ -3060,6 +3066,8 @@ const LearnDashboard = ({ onboardingData }) => {
                                                 <AllChaptersButton onClick={() => setShowChapters(true)} />
                                               </div>
                                             </div>
+                                            {/* Lesson language on its own line, full words, so students understand it */}
+                                            <LessonLanguageSwitch variant="map" wide show={!!findActiveChapter()?.hinglish} chapterId={findActiveChapter()?._id} />
                                           </div>
                                         </div>
                                       ) : (
@@ -3102,6 +3110,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                             </div>
                                           </div>
                                           <div className="flex items-center gap-2 relative z-10">
+                                            <LessonLanguageSwitch variant="map" show={!!findActiveChapter()?.hinglish} chapterId={findActiveChapter()?._id} />
                                             <AllChaptersButton size="md" hideLabelOnMobile onClick={() => setShowChapters(true)} />
                                           </div>
                                         </div>

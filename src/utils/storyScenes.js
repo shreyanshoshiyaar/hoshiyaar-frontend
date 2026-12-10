@@ -1,3 +1,4 @@
+import { ttsQuery } from './lessonLanguage.js';
 import { getApiBase } from './apiBase.js';
 import { segmentOf } from './segmentAudio.js';
 
@@ -113,7 +114,7 @@ export const storyLineTtsUrl = (element) => {
   if (element.audioUrl) return element.audioUrl;
   const cleanText = (element.text || '').replace(/["*]/g, '').trim();
   const speaker = element.speaker || 'Arpit Sir';
-  return `${getApiBase()}/api/ai/tts?text=${encodeURIComponent(cleanText)}&speaker=${encodeURIComponent(speaker)}&v=15`;
+  return `${getApiBase()}/api/ai/tts?${ttsQuery(cleanText, speaker)}`;
 };
 
 /** Voice URLs of the first `count` spoken lines of a story starting at `startIndex` */

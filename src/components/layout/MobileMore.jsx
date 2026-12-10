@@ -12,7 +12,7 @@ const StarAreaChart = lazy(() => import('./StarAreaChart.jsx'));
 import { isUserAdmin } from '../../utils/adminCheck.js';
 import ProPlanCard from '../features/Subscription/ProPlanCard.jsx';
 import TrialTestToggle from '../features/Subscription/TrialTestToggle.jsx';
-import { RefundRow, VibrationRow, MicrophoneRow, UpdateRow } from './MoreExtras.jsx';
+import { RefundRow, VibrationRow, MicrophoneRow, UpdateRow, LessonLanguageRow } from './MoreExtras.jsx';
 
 const MobileMore = ({ stars, weeklyStars }) => {
   const { user, logout, updateUser } = useAuth();
@@ -409,6 +409,7 @@ const MobileMore = ({ stars, weeklyStars }) => {
               </svg>
             </Link>
             <RefundRow />
+            <LessonLanguageRow />
             <VibrationRow />
             <MicrophoneRow />
             <UpdateRow />

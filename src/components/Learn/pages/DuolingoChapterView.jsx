@@ -1,3 +1,4 @@
+import LessonLanguageSwitch from '../LessonLanguageSwitch.jsx';
 import AllChaptersButton from '../../ui/AllChaptersButton.jsx';
 import { chapterName } from '../../../utils/chapterName.js';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -12,6 +13,7 @@ const cleanUnitTitle = (title) => {
 export default function DuolingoChapterView({
   chapterId,
   chapterTitle,
+  hinglish = false,
   chapterBg = null,
   subjectName = 'Science',
   visibleUnits = [],
@@ -155,25 +157,15 @@ export default function DuolingoChapterView({
 
             {/* Action Pills Row */}
             <div className="flex items-center justify-between gap-2 mt-2 pt-0.5">
-              {/* Subject Pill */}
-              {availableSubjects.length > 1 ? (
-                <button
-                  onClick={onOpenSubjectModal}
-                  disabled={isLoading || subjectChanging}
-                  className="flex items-center gap-1.5 h-11 bg-white/10 hover:bg-white/20 active:scale-95 px-4 rounded-2xl border-2 border-white/25 text-sm font-black tracking-wide text-white transition-all shadow-inner"
-                >
-                  <span className="uppercase">{subjectName}</span>
-                  <span className="text-[10px] opacity-75">▼</span>
-                </button>
-              ) : (
-                <div className="flex items-center gap-1.5 h-11 bg-white/10 px-4 rounded-2xl border-2 border-white/25 text-sm font-black tracking-wide text-white shadow-inner">
-                  <span className="uppercase">{subjectName}</span>
-                </div>
-              )}
+              {/* Lesson language (Hinglish chapters); the subject pill was removed */}
+              <div className="min-w-0">
+                <LessonLanguageSwitch variant="map" wide show={hinglish} chapterId={chapterId} />
+              </div>
 
               {/* All Chapters Button */}
               <AllChaptersButton onClick={onOpenChapters} />
             </div>
+
           </div>
         </div>
       </header>

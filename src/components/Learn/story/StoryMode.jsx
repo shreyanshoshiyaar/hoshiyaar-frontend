@@ -6,6 +6,7 @@ import { useAuth } from '../../../context/AuthContext';
 import LessonHeader from '../LessonHeader.jsx';
 import ReportFlagButton from '../../common/ReportFlagButton.jsx';
 import SimpleLoading from '../../ui/SimpleLoading.jsx';
+import { localizeItems, useLessonLang } from '../../../utils/lessonLanguage.js';
 import { parseStoryScenes, isSkippedStoryLine, storyLineTtsUrl } from '../../../utils/storyScenes.js';
 import { playSegment } from '../../../utils/segmentAudio.js';
 import { getStageInfoForIndex } from '../../../utils/moduleStages.js';
@@ -249,6 +250,7 @@ const getSpeakerInfo = (speaker = '') => ({ ...getSpeakerTheme(speaker), avatar:
 
 
 export default function StoryMode() {
+  const lessonLang = useLessonLang();
   useCharacterImages(); // redraw when admin-edited character pictures load
   const params = useParams();
   const targetModuleId = params.moduleNumber || params.moduleId;
@@ -326,7 +328,7 @@ export default function StoryMode() {
           }
           try {
             const resp = await curriculumService.listCurriculumItems(targetModuleId, { staleOk: true });
-            const rawItems = resp?.data || [];
+            const rawItems = localizeItems(resp?.data || [], lessonLang);
             if (rawItems.length > 0) {
               const isNew = isNewStyleStory({
                 items: rawItems,
@@ -476,7 +478,7 @@ export default function StoryMode() {
       isMounted = false;
       stopAudio();
     };
-  }, [targetModuleId, startIndex, accessAttempt]);
+  }, [targetModuleId, startIndex, accessAttempt, lessonLang]);
 
   const currentPage = pages[currentPageIndex] || pages[0];
   const rawElements = currentPage?.elements || [];
@@ -692,6 +694,7 @@ export default function StoryMode() {
     });
   };
 
+  const sceneText = (elements || []).map((el) => el?.text || '').join('|');
   // Autoplay audio whenever the comic scene finishes loading or advances to next scene/page
   useEffect(() => {
     if (loading || !elements || elements.length === 0) return;
@@ -707,7 +710,8 @@ export default function StoryMode() {
       clearTimeout(autoplayTimer);
       stopAudio();
     };
-  }, [loading, currentPageIndex, pages.length]);
+    // sceneText: switching English / Hinglish replays the scene in the new language
+  }, [loading, currentPageIndex, pages.length, sceneText]);
 
   const togglePlayStop = () => {
     if (isPlaying) {

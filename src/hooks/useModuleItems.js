@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { localizeItems, useLessonLang } from '../utils/lessonLanguage.js';
 import curriculumService from '../services/curriculumService.js';
 import api from '../services/apiClient.js';
 
@@ -90,5 +91,9 @@ export function useModuleItems(moduleNumber, { enabled = true } = {}) {
 
   const retry = () => setRefreshCount(c => c + 1);
 
-  return { items, loading, error, errorInfo, retry };
+  // Chapters with a Hinglish version: the student's language picks the lines (English where a line has none)
+  const lang = useLessonLang();
+  const shown = useMemo(() => localizeItems(items, lang), [items, lang]);
+
+  return { items: shown, loading, error, errorInfo, retry };
 }

@@ -11,6 +11,7 @@ import ReportFlagButton from '../../common/ReportFlagButton.jsx';
 import Glyph from './glyphEngine';
 import { getApiBase } from '../../../utils/apiBase.js';
 import { getStageInfoForIndex } from '../../../utils/moduleStages.js';
+import { ttsQuery, localizeItems, useLessonLang } from '../../../utils/lessonLanguage.js';
 import { unlockMobileAudio, prefetchTts, waitForTts, getTtsSrc, claimNarrationAudio } from '../../../utils/audioPreloadService.js';
 import { getCharacterImage, useCharacterImages } from '../../../utils/characterImages.js';
 import { markModuleAsCompleted } from '../../../utils/progressSyncService.js';
@@ -404,6 +405,7 @@ function parseBoardCards(rawItems, startIndex = 0) {
 }
 
 export default function BlackboardMode() {
+  const lessonLang = useLessonLang();
   useCharacterImages(); // redraw when admin-edited character pictures load
   const params = useParams();
   const moduleId = params.moduleId || params.moduleNumber;
@@ -535,7 +537,7 @@ export default function BlackboardMode() {
         setLoading(true);
         if (moduleId && moduleId !== 'demo') {
           const resp = await curriculumService.listCurriculumItems(moduleId);
-          const rawItems = resp?.data || [];
+          const rawItems = localizeItems(resp?.data || [], lessonLang);
           setRawItemsState(rawItems);
           
           if (rawItems.length > 0) {
@@ -569,7 +571,7 @@ export default function BlackboardMode() {
     }
 
     loadData();
-  }, [moduleId, boardEntryIndex]);
+  }, [moduleId, boardEntryIndex, lessonLang]);
 
   // Precompute initial pieces carry-over across consecutive cards
   const cardInits = useMemo(() => {
@@ -617,7 +619,7 @@ export default function BlackboardMode() {
     const cleanText = String(lineText || '').replace(/["*]/g, '').trim();
     const speaker = speakerName || 'Arpit Sir';
     const apiBase = getApiBase();
-    return `${apiBase}/api/ai/tts?text=${encodeURIComponent(cleanText)}&speaker=${encodeURIComponent(speaker)}&v=15`;
+    return `${apiBase}/api/ai/tts?${ttsQuery(cleanText, speaker)}`;
   };
 
   const preloadLineAudio = (lineItem, priority = false) => {

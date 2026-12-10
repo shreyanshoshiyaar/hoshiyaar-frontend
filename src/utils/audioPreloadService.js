@@ -1,3 +1,4 @@
+import { ttsQuery } from './lessonLanguage.js';
 /**
  * Audio Preload & Playback Activation Service
  * Preloads upcoming audio tracks in memory so playback starts with 0 latency.
@@ -327,7 +328,7 @@ export const playTtsAudio = (text, speaker = 'Arpit Sir', onEnd) => {
 
   const cleanText = String(text).replace(/["*_]/g, '').trim();
   const apiBase = getApiBase();
-  const ttsUrl = `${apiBase}/api/ai/tts?text=${encodeURIComponent(cleanText)}&speaker=${encodeURIComponent(speaker)}&v=15`;
+  const ttsUrl = `${apiBase}/api/ai/tts?${ttsQuery(cleanText, speaker)}`;
 
   const audio = new Audio();
   audio.preload = 'auto';
