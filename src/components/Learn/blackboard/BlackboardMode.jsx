@@ -144,11 +144,23 @@ const DEFAULT_DEMO_CARDS = [
 // Parse board steps and cards from raw curriculum items
 // v12 board items: header (C5.B1 / C1.WB1), steps (C5.B1.2), their lines (C5.B1.2.1) and inline
 // board questions (C5.BQ1, C10.EQ3). Anything else (comic, JM, L1Q practice, MH, CC, FF) ends the board.
-const isV12BoardPart = (it) => {
+// Boards whose id has letters after the B (C1.B1P, C1.BBAG, C2.BG, C5.BFIN, the "What we learnt" C1.BS) are
+// found from the lesson's own board cards, so their spoken lines (C1.B1P.1.1) stay on the board.
+const BOARD_ID = /^([^.]+\.W?B[A-Z0-9]*)(\.\d+)*$/;
+const boardGroupsOf = (rawItems) => new Set((rawItems || [])
+  .filter((it) => ['blackboard', 'blackboard-step', 'board'].includes(String(it?.type || '').toLowerCase()))
+  .map((it) => (BOARD_ID.exec(String(it?.itemId || '')) || [])[1])
+  .filter(Boolean));
+const inBoardGroup = (itemId, groups) => {
+  const m = BOARD_ID.exec(itemId);
+  return !!(m && groups && groups.has(m[1]));
+};
+const isV12BoardPart = (it, groups) => {
   const itemId = String(it?.itemId || '');
   const itemType = String(it?.type || '').toLowerCase();
   if (itemType === 'comic') return false;
   if (/\.W?B\d+(\.|$)/.test(itemId) || /\.(BQ|EQ)\d+$/.test(itemId)) return true;
+  if (inBoardGroup(itemId, groups)) return true;
   return ['blackboard', 'blackboard-step', 'board'].includes(itemType);
 };
 
@@ -161,15 +173,17 @@ function parseBoardCards(rawItems, startIndex = 0) {
   if (hasV12Steps) {
     // With v12 item ids, play only the board section the lesson is at, so the story, practice and
     // concept items around it keep their place in the sheet's order. Without them, keep the whole lesson.
-    const hasSectionIds = rawItems.some(it => /\.W?B\d+\.\d+\.\d+/.test(String(it.itemId || '')));
+    const groups = boardGroupsOf(rawItems);
+    const hasSectionIds = rawItems.some(it => /\.W?B\d+\.\d+\.\d+/.test(String(it.itemId || ''))
+      || (/\.\d+\.\d+$/.test(String(it.itemId || '')) && inBoardGroup(String(it.itemId || ''), groups)));
     let sectionStart = 0;
     let sectionEnd = rawItems.length;
     if (hasSectionIds) {
       sectionStart = Math.max(0, Math.min(Number(startIndex) || 0, rawItems.length - 1));
-      while (sectionStart < rawItems.length && !isV12BoardPart(rawItems[sectionStart])) sectionStart++;
-      while (sectionStart > 0 && isV12BoardPart(rawItems[sectionStart - 1])) sectionStart--;
+      while (sectionStart < rawItems.length && !isV12BoardPart(rawItems[sectionStart], groups)) sectionStart++;
+      while (sectionStart > 0 && isV12BoardPart(rawItems[sectionStart - 1], groups)) sectionStart--;
       sectionEnd = sectionStart;
-      while (sectionEnd < rawItems.length && isV12BoardPart(rawItems[sectionEnd])) sectionEnd++;
+      while (sectionEnd < rawItems.length && isV12BoardPart(rawItems[sectionEnd], groups)) sectionEnd++;
     }
 
     const cards = [];
