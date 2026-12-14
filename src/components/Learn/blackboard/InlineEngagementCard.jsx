@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { shuffledOptions } from '../../../utils/optionOrder.js';
 import correctSfx from '../../../assets/sounds/correct-choice-43861.mp3';
 import errorSfx from '../../../assets/sounds/error-010-206498.mp3';
 import { vibrateSuccess, vibrateError } from '../../../utils/vibrationService.js';
@@ -210,7 +211,7 @@ function InlineMcq({ item, onComplete, onSkip, playSound }) {
 
       {/* Option pills & Skip button */}
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        {options.map((opt, idx) => {
+        {shuffledOptions(options, item.itemId || item.id || item._id || questionText).map((opt, idx) => {
           const isSelected = selectedOption === opt;
           const isCorrect = isSelected && feedback === 'success';
           const isCurrentlyShaking = isSelected && feedback === 'wrong';

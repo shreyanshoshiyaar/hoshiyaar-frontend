@@ -1,3 +1,4 @@
+import { shuffledOptions } from '../../../utils/optionOrder.js';
 import React, { useState, useEffect, useRef } from 'react';
 import boardTeacherImg from '../../../assets/images/board_teacher.png';
 import correctSfx from '../../../assets/sounds/correct-choice-43861.mp3';
@@ -900,6 +901,7 @@ function EngagementMcqContent({ item, onSuccess, onSkip, playSound }) {
   if (!Array.isArray(options) || options.length === 0) {
     options = item.answer ? [item.answer, 'Option A', 'Option B'] : ['Option A', 'Option B', 'Option C'];
   }
+  const shownOptions = shuffledOptions(options, item.itemId || item.id || item._id || question);
 
   const resolveCorrectAnswer = () => {
     const rawAns = item.answer != null ? String(item.answer).trim() : '';
@@ -961,7 +963,7 @@ function EngagementMcqContent({ item, onSuccess, onSkip, playSound }) {
       </h2>
 
       <div className="flex flex-col gap-2.5 mb-3">
-        {options.map((opt, i) => {
+        {shownOptions.map((opt, i) => {
           const isSelected = selectedOpt === opt;
           const isCurrentWrong = isSelected && feedback === 'wrong';
           const isCurrentCorrect = isSelected && feedback === 'success';

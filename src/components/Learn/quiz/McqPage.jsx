@@ -1,3 +1,4 @@
+import { optionOrder } from '../../../utils/optionOrder.js';
 import { isNewStyleStory } from '../../../utils/comicStyleHelper.js';
 import { isMissionCompleteItem } from '../../../utils/missionCompleteHelper.js';
 import { Haptics } from '@capacitor/haptics';
@@ -1251,7 +1252,7 @@ export default function McqPage({ onQuestionComplete, isReviewMode = false }) {
         <div className="contents lg:block">
         {/* Options List (desktop: two columns when the options are an even number of short answers) */}
         <div className={`flex flex-col gap-2.5 sm:gap-3 w-full my-2 lg:my-3 ${desktopTwoColumns && !desktopSideFeedback ? 'lg:grid lg:grid-cols-2 lg:gap-3.5' : 'lg:gap-3.5'} lgshort:gap-2 lgshort:my-2`}>
-          {(item.options || []).map((opt, idx) => {
+          {optionOrder(item.options || [], item.itemId || item._id || `${moduleNumber}:${index}`).map((idx) => { const opt = item.options[idx];
             const isSelected = selectedIndex === idx;
             const isEliminated = eliminatedOptions.includes(idx);
             const isCorrectOption = String(opt).trim().toLowerCase() === String(item.answer || '').trim().toLowerCase();

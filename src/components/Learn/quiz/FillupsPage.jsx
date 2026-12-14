@@ -1,3 +1,4 @@
+import { optionOrder } from '../../../utils/optionOrder.js';
 import { isNewStyleStory } from '../../../utils/comicStyleHelper.js';
 import { isMissionCompleteItem } from '../../../utils/missionCompleteHelper.js';
 import { Haptics } from '@capacitor/haptics';
@@ -1188,7 +1189,7 @@ export default function FillupsPage({ onQuestionComplete, isReviewMode = false }
         {/* Options list if available (e.g. choice-based fillup) */}
         {Array.isArray(item.options) && item.options.length > 0 && (
           <div className="w-full max-w-sm sm:max-w-md md:max-w-2xl lg:max-w-3xl flex flex-wrap gap-2 lg:gap-3 mb-3 lg:mt-2">
-            {item.options.map((opt, oIdx) => {
+            {optionOrder(item.options, item.itemId || item._id || `${moduleNumber}:${index}`).map((oIdx) => { const opt = item.options[oIdx];
               const isEliminated = eliminatedOptions.includes(oIdx);
               const isSelected = userAnswer === opt;
               return (
