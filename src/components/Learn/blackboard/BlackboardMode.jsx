@@ -430,6 +430,9 @@ export default function BlackboardMode() {
   const [loading, setLoading] = useState(true);
   const [cards, setCards] = useState([]);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
+  // The whole board has played: the board's steps move on by themselves, but leaving the board for the next stage
+  // of the lesson waits for the student to tap Next
+  const [boardFinished, setBoardFinished] = useState(false);
   const [currentLineIndex, setCurrentLineIndex] = useState(0);
   const [replayKey, setReplayKey] = useState(0);
   const [animKey, setAnimKey] = useState(0);
@@ -482,6 +485,7 @@ export default function BlackboardMode() {
 
   const audioRef = useRef(null);
   const autoAdvanceTimerRef = useRef(null);
+  useEffect(() => { setBoardFinished(false); }, [currentCardIndex, currentLineIndex]);
   // A card moves on only when its last line has been spoken AND its drawing has finished. The drawing runs
   // slower than the (sped-up) voice, so a short last line used to cut the drawing off. While it waits, the
   // board speeds the rest of the drawing up; a safety limit keeps a glitch from stalling the lesson.
@@ -727,7 +731,7 @@ export default function BlackboardMode() {
             setCurrentLineIndex(0);
             setAnimKey(k => k + 1);
           } else {
-            handleProceedNext();
+            setBoardFinished(true); // next stage only on Next
           }
         };
         if (boardDoneRef.current) {
@@ -920,14 +924,14 @@ export default function BlackboardMode() {
       });
     }
 
-    // Auto-advance to next bunch after brief celebration
+    // Auto-advance to next bunch after brief celebration (leaving the board waits for Next)
     setTimeout(() => {
       if (currentCardIndexRef.current < cardsRef.current.length - 1) {
         setCurrentCardIndex(prev => prev + 1);
         setCurrentLineIndex(0);
         setAnimKey(k => k + 1);
       } else {
-        handleProceedNext();
+        setBoardFinished(true);
       }
     }, 750);
   };
@@ -1054,7 +1058,7 @@ export default function BlackboardMode() {
           setCurrentLineIndex(0);
           setAnimKey(k => k + 1);
         } else {
-          handleProceedNext();
+          setBoardFinished(true); // next stage only on Next
         }
       }, 1500);
     } else if (currentVal < tMin) {
@@ -1120,7 +1124,7 @@ export default function BlackboardMode() {
           setCurrentLineIndex(0);
           setAnimKey(k => k + 1);
         } else {
-          handleProceedNext();
+          setBoardFinished(true); // next stage only on Next
         }
       }
     }, 450);
@@ -1835,10 +1839,11 @@ export default function BlackboardMode() {
           <button
             onClick={handleNext}
             style={{ fontFamily: "'Nunito', sans-serif" }}
-            className="flex-1 h-[44px] sm:h-[52px] rounded-[14px] sm:rounded-[18px] bg-[#1F6FE5] hover:bg-[#185BC5] active:bg-[#1550B0] text-white font-black text-xs sm:text-base flex items-center justify-center gap-1 sm:gap-2 transition-all shadow-[0_4px_20px_rgba(31,111,229,0.45)] border border-[#7CD3FF]/30 active:scale-95"
-            title="Next line immediately"
+            className={`flex-1 h-[44px] sm:h-[52px] rounded-[14px] sm:rounded-[18px] bg-[#1F6FE5] hover:bg-[#185BC5] active:bg-[#1550B0] text-white font-black text-xs sm:text-base flex items-center justify-center gap-1 sm:gap-2 transition-all shadow-[0_4px_20px_rgba(31,111,229,0.45)] border border-[#7CD3FF]/30 active:scale-95 ${boardFinished ? 'ring-4 ring-[#FFD54F] shadow-[0_0_26px_rgba(255,213,79,0.75)]' : ''}`}
+            title={boardFinished ? 'Board done: go on' : 'Next line immediately'}
+            data-board-finished={boardFinished ? 'true' : undefined}
           >
-            <span>Next</span>
+            <span>{boardFinished ? 'Continue' : 'Next'}</span>
             <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
