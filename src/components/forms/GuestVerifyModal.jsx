@@ -4,7 +4,7 @@ import authService from '../../services/authService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import DeviceLimitPicker from './DeviceLimitPicker.jsx';
 
-const HOSHI = 'https://res.cloudinary.com/fhscvc7p/image/upload/v1790922377/img-to-link/yiua95vucvhqg1zlfb5d.webp';
+const HOSHI = 'https://res.cloudinary.com/wxjxvgng/image/upload/v1797228307/img-to-link/yiua95vucvhqg1zlfb5d.webp';
 
 function transferGuestLessons(fromUserId, toUserId) {
   if (!fromUserId || !toUserId || fromUserId === toUserId) return;

@@ -357,7 +357,7 @@ export default function StoryMode() {
             {
               partTitle: "The Clinic Visit",
               caption: "MISSION INTEL",
-              sceneImage: "https://res.cloudinary.com/fhscvc7p/image/upload/v1791975544/img-to-link/s3nfwa9j64jx4orq5kuj.webp",
+              sceneImage: "https://res.cloudinary.com/wxjxvgng/image/upload/v1797228260/img-to-link/s3nfwa9j64jx4orq5kuj.webp",
               elements: [
                 {
                   id: 1,
@@ -394,7 +394,7 @@ export default function StoryMode() {
             {
               partTitle: "The Energy Challenge",
               caption: "MISSION INTEL",
-              sceneImage: "https://res.cloudinary.com/fhscvc7p/image/upload/v1791471865/img-to-link/uhsp40oydukd1h9elj2d.webp",
+              sceneImage: "https://res.cloudinary.com/wxjxvgng/image/upload/v1797228277/img-to-link/uhsp40oydukd1h9elj2d.webp",
               elements: [
                 {
                   id: 6,
@@ -431,7 +431,7 @@ export default function StoryMode() {
             {
               partTitle: "The Science Lab Discovery",
               caption: "MISSION INTEL",
-              sceneImage: "https://res.cloudinary.com/fhscvc7p/image/upload/v1791975544/img-to-link/s3nfwa9j64jx4orq5kuj.webp",
+              sceneImage: "https://res.cloudinary.com/wxjxvgng/image/upload/v1797228260/img-to-link/s3nfwa9j64jx4orq5kuj.webp",
               elements: [
                 {
                   id: 11,

@@ -6,7 +6,7 @@
 import curriculumService from '../services/curriculumService.js';
 import api from '../services/apiClient';
 
-export const DEFAULT_URL = 'https://res.cloudinary.com/fhscvc7p/video/upload/v1794992404/HoshiYaar2.0_Onboarding_9x16_HYPE_yhpibz.mp4';
+export const DEFAULT_URL = 'https://res.cloudinary.com/fpifkjbq/video/upload/v1796895343/HoshiYaar2.0_Onboarding_9x16_HYPE_yhpibz.mp4';
 const SETTING_KEY = 'onboarding_intro_video';
 const SEEN_PREFIX = 'hy_intro_video_seen_v1:';
 
