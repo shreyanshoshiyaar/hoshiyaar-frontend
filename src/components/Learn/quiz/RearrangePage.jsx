@@ -1028,7 +1028,6 @@ export default function RearrangePage({ onQuestionComplete, isReviewMode = false
       const ct = String(nextItem.cardTitle || nextItem.batchTitle || '').toLowerCase();
       const type = String(nextItem.type || '').toLowerCase();
       const isNextHotZone = q.includes('hot zone') || q.includes('hotzone') || ct.includes('hot zone') || type.includes('hotzone');
-      const isNextExam = q.includes('exam moment') || q.includes('exam mode') || ct.includes('exam') || type === 'descriptive';
 
       const hotzoneKey = `hotzone_intro_shown_${moduleNumber}`;
       if (isNextHotZone && !sessionStorage.getItem(hotzoneKey) && !actualReviewMode) {
@@ -1036,11 +1035,7 @@ export default function RearrangePage({ onQuestionComplete, isReviewMode = false
         return navigate(`/learn/module/${moduleNumber}/hotzone-intro${suffix}`);
       }
 
-      const examKey = `exam_intro_shown_${moduleNumber}`;
-      if (isNextExam && !sessionStorage.getItem(examKey) && !actualReviewMode) {
-        sessionStorage.setItem(examKey, 'true');
-        return navigate(`/learn/module/${moduleNumber}/exam-intro${suffix}`);
-      }
+      // Exam Moment pop-up removed for now (it repeated questions and showed wrong counts)
     }
 
     navigate(`${routeForType(nextItem?.type || 'concept', nextIndex)}${suffix}`);

@@ -48,17 +48,13 @@ export const extractKeywords = (item) => {
     }
   }
 
-  // Each entry is one key point; "a | b" inside a point means either a or b counts.
-  // Stored keyword lists keep their points whole. Raw strings use the sheet format
-  // "point / point" with "|" for alternatives; older ones are just "a, b; c | d" (all required).
-  const fromArray = Array.isArray(item.keywords) && item.keywords.length > 0;
-  const list = (Array.isArray(rawSource) ? rawSource : [rawSource]).flatMap((k) => {
-    const str = String(k || '');
-    if (fromArray) return str.split(/[,;]+/);
-    if (/\s\/\s/.test(str)) return str.split('/');
-    return str.split(/[,;|]+/);
-  })
-    .map(s => s.split('|').map(a => a.trim()).filter(Boolean).join(' | '))
+  // Key points are split on "," and ";" (a stored list's entries are points already).
+  // Inside a point, a slash means OR: "cloth / fabric" and "Hot/Heat" accept either word ("|" too).
+  // Units keep their slash: "m/s", "km/h" (a word-to-word slash needs 3+ letters on both sides).
+  const ALT = /\s+\/\s+|(?<=[A-Za-z]{3})\/(?=[A-Za-z]{3})|\|/;
+  const list = (Array.isArray(rawSource) ? rawSource : [rawSource])
+    .flatMap((k) => String(k || '').split(/[,;]+/))
+    .map((point) => point.split(ALT).map((a) => a.trim()).filter(Boolean).join(' | '))
     .filter(Boolean);
 
   return Array.from(new Set(list));
@@ -595,7 +591,6 @@ export default function DescriptivePage() {
       const ct = String(nextItem.cardTitle || nextItem.batchTitle || '').toLowerCase();
       const type = String(nextItem.type || '').toLowerCase();
       const isNextHotZone = q.includes('hot zone') || q.includes('hotzone') || ct.includes('hot zone') || type.includes('hotzone');
-      const isNextExam = q.includes('exam moment') || q.includes('exam mode') || ct.includes('exam') || type === 'descriptive';
 
       const hotzoneKey = `hotzone_intro_shown_${moduleNumber}`;
       if (isNextHotZone && !sessionStorage.getItem(hotzoneKey) && !actualReviewMode) {
@@ -603,11 +598,7 @@ export default function DescriptivePage() {
         return navigate(`/learn/module/${moduleNumber}/hotzone-intro${suffix}`);
       }
 
-      const examKey = `exam_intro_shown_${moduleNumber}`;
-      if (isNextExam && !sessionStorage.getItem(examKey) && !actualReviewMode) {
-        sessionStorage.setItem(examKey, 'true');
-        return navigate(`/learn/module/${moduleNumber}/exam-intro${suffix}`);
-      }
+      // Exam Moment pop-up removed for now (it repeated questions and showed wrong counts)
     }
 
     navigate(`${routeForType(nextItem?.type || 'concept', nextIndex)}${suffix}`);
