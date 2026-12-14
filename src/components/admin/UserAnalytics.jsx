@@ -706,8 +706,10 @@ const UserAnalytics = () => {
             <div className="text-[11px] text-slate-400 font-semibold mt-3 pt-2 border-t border-slate-50">{foot}</div>
           </div>
         );
-        const t = ins.today || {}, n = ins.newWeek || {}, l = ins.leads || {}, g = ins.gita || {};
+        const t = ins.today || {}, n = ins.newWeek || {}, l = ins.leads || {}, g = ins.gita || {}, e = ins.exam || {};
+        const er = e.reports || {};
         return (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-2 mb-4">
             <Card
               label="Played today"
@@ -742,6 +744,47 @@ const UserAnalytics = () => {
               foot="Trial over, no Pro, but opened the app again after it ended: offer them ₹99 now"
             />
           </div>
+
+          {/* Exam mode */}
+          <div className="flex items-center gap-2 mt-1 mb-2">
+            <span className="text-sm font-black text-slate-700">📝 Exam mode</span>
+            <span className="text-[11px] font-semibold text-slate-400">last 7 days · only submitted exams count</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4" data-exam-insights>
+            <Card
+              label="Exams taken (7 days)"
+              value={e.week ?? 0}
+              valueClass="text-teal-600"
+              pill={`${e.today ?? 0} today`}
+              pillClass="bg-teal-50 text-teal-700"
+              foot={`by ${e.students ?? 0} ${e.students === 1 ? 'student' : 'students'} · ${e.allTime ?? 0} all time`}
+            />
+            <Card
+              label="Average score (7 days)"
+              value={`${e.avgPct ?? 0}%`}
+              valueClass="text-violet-600"
+              pill={`${pct(e.over60, e.week)}% scored 60%+`}
+              pillClass="bg-violet-50 text-violet-700"
+              foot={`${e.retakes ?? 0} were retakes${e.topChapter ? ` · most taken: ${e.topChapter.title} (${e.topChapter.count})` : ''}`}
+            />
+            <Card
+              label="Left halfway (2 days)"
+              value={e.halfway ?? 0}
+              valueClass="text-amber-600"
+              pill={`${pct(e.halfway, e.started2d)}% of ${e.started2d ?? 0} started`}
+              pillClass={pct(e.halfway, e.started2d) > 40 ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}
+              foot="Started an exam but didn't submit it (started over 30 minutes ago)"
+            />
+            <Card
+              label="Parent reports (7 days)"
+              value={er.sent ?? 0}
+              valueClass="text-emerald-600"
+              pill={`of ${e.week ?? 0} exams`}
+              pillClass={(er.failed || 0) > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}
+              foot={`Sent on WhatsApp · ${er.failed ?? 0} failed · ${er.noNumber ?? 0} no number · ${(er.off ?? 0) + (er.pending ?? 0)} not sent (off or waiting)`}
+            />
+          </div>
+          </>
         );
       })()}
 
