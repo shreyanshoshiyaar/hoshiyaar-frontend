@@ -726,13 +726,7 @@ export default function BlackboardMode() {
         const advanceCard = () => {
           pendingCardAdvanceRef.current = null;
           if (!isMountedRef.current) return;
-          if (currentCardIndexRef.current < cardsRef.current.length - 1) {
-            setCurrentCardIndex(prev => prev + 1);
-            setCurrentLineIndex(0);
-            setAnimKey(k => k + 1);
-          } else {
-            setBoardFinished(true); // next stage only on Next
-          }
+          setBoardFinished(true); // step done: the next step (or next stage) only on Next
         };
         if (boardDoneRef.current) {
           autoAdvanceTimerRef.current = setTimeout(advanceCard, 350);
@@ -924,15 +918,9 @@ export default function BlackboardMode() {
       });
     }
 
-    // Auto-advance to next bunch after brief celebration (leaving the board waits for Next)
+    // After a brief celebration the step is done: moving to the next step waits for Next
     setTimeout(() => {
-      if (currentCardIndexRef.current < cardsRef.current.length - 1) {
-        setCurrentCardIndex(prev => prev + 1);
-        setCurrentLineIndex(0);
-        setAnimKey(k => k + 1);
-      } else {
-        setBoardFinished(true);
-      }
+      if (isMountedRef.current) setBoardFinished(true);
     }, 750);
   };
 
@@ -1053,13 +1041,7 @@ export default function BlackboardMode() {
       if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
       autoAdvanceTimerRef.current = setTimeout(() => {
         if (!isMountedRef.current || currentCardIndexRef.current !== cardIdx) return;
-        if (cardIdx < cardsRef.current.length - 1) {
-          setCurrentCardIndex(cardIdx + 1);
-          setCurrentLineIndex(0);
-          setAnimKey(k => k + 1);
-        } else {
-          setBoardFinished(true); // next stage only on Next
-        }
+        setBoardFinished(true); // step done: next step only on Next
       }, 1500);
     } else if (currentVal < tMin) {
       setSliderFeedback({
@@ -1119,13 +1101,7 @@ export default function BlackboardMode() {
         setCurrentLineIndex(prev => prev + 1);
         setAnimKey(k => k + 1);
       } else {
-        if (currentCardIndexRef.current < cardsRef.current.length - 1) {
-          setCurrentCardIndex(prev => prev + 1);
-          setCurrentLineIndex(0);
-          setAnimKey(k => k + 1);
-        } else {
-          setBoardFinished(true); // next stage only on Next
-        }
+        setBoardFinished(true); // step done: next step only on Next
       }
     }, 450);
   };
@@ -1420,6 +1396,7 @@ export default function BlackboardMode() {
               <button
                 key={card?.cardId || idx}
                 ref={(el) => (tabRefs.current[idx] = el)}
+                data-step-active={isActive ? 'true' : undefined}
                 onClick={() => handleCardTabClick(idx)}
                 className={`flex-shrink-0 px-3 sm:px-5 py-1.5 sm:py-2 rounded-lg sm:rounded-2xl flex items-center gap-2 sm:gap-3 transition-all border sm:border-2 text-left active:scale-[0.98] whitespace-nowrap ${
                   isActive
@@ -1840,10 +1817,10 @@ export default function BlackboardMode() {
             onClick={handleNext}
             style={{ fontFamily: "'Nunito', sans-serif" }}
             className={`flex-1 h-[44px] sm:h-[52px] rounded-[14px] sm:rounded-[18px] bg-[#1F6FE5] hover:bg-[#185BC5] active:bg-[#1550B0] text-white font-black text-xs sm:text-base flex items-center justify-center gap-1 sm:gap-2 transition-all shadow-[0_4px_20px_rgba(31,111,229,0.45)] border border-[#7CD3FF]/30 active:scale-95 ${boardFinished ? 'ring-4 ring-[#FFD54F] shadow-[0_0_26px_rgba(255,213,79,0.75)]' : ''}`}
-            title={boardFinished ? 'Board done: go on' : 'Next line immediately'}
+            title={boardFinished ? (currentCardIndex < cards.length - 1 ? 'Step done: go to the next step' : 'Board done: go on') : 'Next line immediately'}
             data-board-finished={boardFinished ? 'true' : undefined}
           >
-            <span>{boardFinished ? 'Continue' : 'Next'}</span>
+            <span>{boardFinished && currentCardIndex >= cards.length - 1 ? 'Continue' : 'Next'}</span>
             <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
