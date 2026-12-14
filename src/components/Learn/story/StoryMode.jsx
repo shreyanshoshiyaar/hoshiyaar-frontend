@@ -991,26 +991,24 @@ export default function StoryMode() {
         {/* ── MAIN CONTENT (2 COLUMNS ON DESKTOP TO AVOID SCROLL, STACKED ON MOBILE) ── */}
         <div className="flex-1 flex flex-col md:flex-row md:items-center md:gap-6 p-2.5 sm:p-5 md:p-6 overflow-hidden min-h-0">
           
+          {/* A page without a picture has no picture box (as in the content build): its lines use the space */}
           {/* LEFT COLUMN: Dedicated Big Image Box (ONLY 1 IMAGE, NO TEXT) - Responsively scaled with dvh so dialogue fits on all phone heights */}
+          {currentPage?.sceneImage && (
           <div className="w-full md:w-1/2 lg:w-7/12 flex-shrink-0 flex flex-col items-center justify-center min-h-0 md:h-full my-auto self-center">
             <div className="relative w-full h-[26dvh] min-h-[160px] max-h-[240px] sm:h-[32dvh] sm:min-h-[220px] sm:max-h-[320px] md:h-full md:max-h-[calc(100vh-170px)] rounded-[18px] overflow-hidden border-2 border-[#CFCDC6] shadow-[0_4px_0_#CFCDC6] bg-[#0E1A2B] flex items-center justify-center">
-              {currentPage?.sceneImage ? (
+              {currentPage?.sceneImage && (
                 <img 
                   src={currentPage.sceneImage} 
                   alt={currentPage.partTitle || "Story Scene"} 
                   className="w-full h-full object-cover object-center select-none block"
                 />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-400 gap-2 p-4 text-center">
-                  <span className="text-3xl">🎨</span>
-                  <span className="text-xs font-bold uppercase tracking-wider">{currentPage?.partTitle || "Comic Scene"}</span>
-                </div>
               )}
             </div>
           </div>
+          )}
 
           {/* RIGHT COLUMN: Dialogue Cards + Docked Desktop Audio Player & Continue */}
-          <div className="flex-1 flex flex-col md:w-1/2 lg:w-5/12 min-h-0 md:h-full mt-2 sm:mt-3 md:mt-0 relative justify-between">
+          <div className={`flex-1 flex flex-col ${currentPage?.sceneImage ? 'md:w-1/2 lg:w-5/12' : 'md:max-w-3xl md:mx-auto w-full'} min-h-0 md:h-full mt-2 sm:mt-3 md:mt-0 relative justify-between`}>
             {/* Dialogue Cards list */}
             <div 
               ref={scrollContainerRef}
