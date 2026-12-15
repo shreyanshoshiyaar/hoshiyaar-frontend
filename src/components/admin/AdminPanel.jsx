@@ -15,6 +15,7 @@ const UserAnalytics = lazy(() => import('./UserAnalytics'));
 // Exam mode question bank per chapter (the older exam setup, ExamManager.jsx, is no longer used by the app)
 const ExamQuestionsManager = lazy(() => import('./ExamQuestionsManager'));
 const ExamRules = lazy(() => import('./ExamRules'));
+const ExamResultsAdmin = lazy(() => import('./ExamResultsAdmin'));
 const NotificationAnalytics = lazy(() => import('./NotificationAnalytics'));
 const WhatsappCampaigns = lazy(() => import('./WhatsappCampaigns'));
 const CloudinaryUsage = lazy(() => import('./CloudinaryUsage'));
@@ -373,6 +374,7 @@ const AdminPanel = () => {
   const [sectionSlug = '', subTab = ''] = String(params['*'] || '').split('/');
   const activeSection = sectionBySlug(sectionSlug) || SECTIONS[0];
   const activeTab = activeSection.id;
+  const [examsView, setExamsView] = useState('results');
   const setActiveTab = (id) => {
     const target = SECTIONS.find(sec => sec.id === id);
     if (!target) return;
@@ -698,7 +700,20 @@ const AdminPanel = () => {
       <SectionBoundary key={activeTab}>
       <Suspense fallback={<SectionLoading />}>
       {/* ── Tab Panel: Content Management & Exams ── */}
-      {(activeTab === 'curriculum' || activeTab === 'exams') && (
+      {activeTab === 'exams' && (
+        <div className="max-w-7xl mx-auto px-4 pt-8">
+          {activeTab === 'exams' && (
+            <div className="mb-6 flex gap-2" data-exams-view>
+              {[['results', '📊 Results'], ['setup', '⚙️ Rules & questions']].map(([k, label]) => (
+                <button key={k} type="button" onClick={() => setExamsView(k)}
+                  className={`rounded-xl px-4 py-2 text-sm font-black ${examsView === k ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{label}</button>
+              ))}
+            </div>
+          )}
+          {examsView === 'results' && <ExamResultsAdmin />}
+        </div>
+      )}
+      {(activeTab === 'curriculum' || (activeTab === 'exams' && examsView === 'setup')) && (
         <div className="max-w-7xl mx-auto py-8 px-4">
           {/* Exam rules: for every chapter (who sees exam mode, what free students get, limits) */}
           {activeTab === 'exams' && <ExamRules />}

@@ -16,6 +16,7 @@ const examService = {
   resend: (id) => api.post(`/api/exam/attempts/${id}/resend`).then((r) => r.data),
 
   // Admin → Exams: a chapter's question bank (backend: controllers/examAdminController.js)
+  adminResults: (params) => api.get('/api/exam/admin/results', { params, timeout: 60000 }).then((r) => r.data),
   adminRules: () => api.get('/api/exam/admin/rules').then((r) => r.data),
   adminSaveRules: (rules) => api.put('/api/exam/admin/rules', rules).then((r) => r.data),
   adminBank: (chapterId) => api.get(`/api/exam/admin/chapters/${chapterId}`).then((r) => r.data),
