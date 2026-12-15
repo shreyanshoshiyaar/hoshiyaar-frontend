@@ -228,6 +228,30 @@ function LastTime({ now, prev }) {
   );
 }
 
+// Under the fix-it plan, for learners without Pro: the moment a parent sees the score and the plan is where they
+// decide, so offer Pro right there. Hidden for Pro learners, admins, and while the status is unknown.
+function ProUnderPlan({ navigate }) {
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    let live = true;
+    examService.home().then((d) => { if (live) setInfo(d); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  if (!info || info.pro !== false) return null;
+  const locked = (info.chapters || []).filter((c) => c.locked).length;
+  return (
+    <div data-exam-pro-cta className="mb-3 rounded-2xl border-[1.5px] border-[#F5C542] bg-gradient-to-b from-[#FFF8DC] to-[#FFFDF3] px-3.5 py-3">
+      <b className="block text-[16.5px] leading-tight text-[#3D2500]" style={DISPLAY}>
+        {locked > 0 ? `${locked} more chapter exam${locked === 1 ? '' : 's'} with Pro` : 'Get more from Exam mode with Pro'}
+      </b>
+      <p className="mt-1 text-[13.5px] font-semibold leading-snug text-[#6B5600]">
+        Every chapter's lessons and exams, a fix-it plan and a parent report after each one. 6 months.
+      </p>
+      <Btn kind="gold" className="!mb-0 !mt-2.5" onClick={() => navigate('/subscription')}>Unlock Pro, ₹99</Btn>
+    </div>
+  );
+}
+
 export function AttemptResult({ attempt, used, attemptsPerMonth = 3, resetsOn, justSubmitted = false, onDone }) {
   const navigate = useNavigate();
   const [view, setView] = useState('score');
@@ -358,6 +382,7 @@ export function AttemptResult({ attempt, used, attemptsPerMonth = 3, resetsOn, j
           </div>
         )) : <Box tone="green"><b>Full marks. Superstar!</b></Box>}
       </div>
+      <ProUnderPlan navigate={navigate} />
       {left != null && (
         <Card className="flex items-center justify-between gap-2">
           <span className="text-[14.5px] font-bold">{left > 0 ? `Retake when ready · ${left} left this month` : `No retakes left · opens again ${fmtDay(resetsOn)}`}</span>
