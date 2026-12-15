@@ -49,7 +49,9 @@ public class MainActivity extends BridgeActivity {
                 try {
                     Bundle p = new Bundle();
                     p.putString(AppEventsConstants.EVENT_PARAM_REGISTRATION_METHOD, "phone");
-                    logger().logEvent(AppEventsConstants.EVENT_NAME_COMPLETED_REGISTRATION, p);
+                    // Meta asks for a value on sign-ups; a fixed Rs 1 (still a sign-up, not a purchase)
+                    p.putString(AppEventsConstants.EVENT_PARAM_CURRENCY, "INR");
+                    logger().logEvent(AppEventsConstants.EVENT_NAME_COMPLETED_REGISTRATION, 1.0, p);
                 } catch (Exception e) { e.printStackTrace(); }
             }
 
