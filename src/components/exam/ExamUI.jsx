@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import examService from '../../services/examService.js';
+import { useAccess } from '../../context/AccessContext.jsx';
 import DesktopSideNav from '../layout/DesktopSideNav.jsx';
 
 // Shared pieces of Exam mode (kid app): page shell, buttons, tags, the result screens (score, answers, fix-it plan)
@@ -240,18 +241,30 @@ const useExamPro = () => {
   }, []);
   return info;
 };
-function ProUnderPlan({ navigate, info, where }) {
+function ProUnderPlan({ navigate, info, where, pct }) {
+  const { access } = useAccess();
   if (!info || info.pro !== false) return null;
   const locked = (info.chapters || []).filter((c) => c.locked).length;
+  // The live Pro price (Admin → Payments), else the relaunch price
+  const price = Number(access?.plan?.amount) || 99;
+  const was = Number(access?.plan?.discountedFrom) || 0;
+  const head = pct < 60
+    ? 'Gaps like these are hiding in other chapters too'
+    : 'Great score! Is every chapter this strong?';
+  const chapters = locked > 0 ? `${locked} more chapter exam${locked === 1 ? ' is' : 's are'} locked 🔒` : 'Every chapter, every exam';
   return (
-    <div data-exam-pro-cta={where} className="mb-3 rounded-2xl border-[1.5px] border-[#F5C542] bg-gradient-to-b from-[#FFF8DC] to-[#FFFDF3] px-3.5 py-3">
-      <b className="block text-[16.5px] leading-tight text-[#3D2500]" style={DISPLAY}>
-        {locked > 0 ? `${locked} more chapter exam${locked === 1 ? '' : 's'} with Pro` : 'Get more from Exam mode with Pro'}
-      </b>
+    <div data-exam-pro-cta={where} className="mb-3 rounded-2xl border-2 border-[#F5B400] bg-gradient-to-b from-[#FFF3C4] to-[#FFFBEA] px-3.5 py-3 shadow-[0_3px_0_0_#F5C542]">
+      <b className="block text-[17.5px] leading-tight text-[#3D2500]" style={DISPLAY}>{head}</b>
+      <p className="mt-1.5 text-[14px] font-bold leading-snug text-[#8A4B00]">{chapters}</p>
       <p className="mt-1 text-[13.5px] font-semibold leading-snug text-[#6B5600]">
-        Every chapter's lessons and exams, a fix-it plan and a parent report after each one. 6 months.
+        Find the weak spots before the school exam does: every lesson, an exam for each chapter, a fix-it plan and a WhatsApp report to parents after each one.
       </p>
-      <Btn kind="gold" className="!mb-0 !mt-2.5" onClick={() => navigate('/subscription')}>Unlock Pro, ₹99</Btn>
+      <div className="mt-2 flex items-baseline gap-2">
+        {was > price && <s className="text-[14px] font-bold text-[#9A8A5A]">₹{was}</s>}
+        <b className="text-[20px] font-black text-[#3D2500]" style={DISPLAY}>₹{price}</b>
+        <span className="text-[13px] font-bold text-[#6B5600]">for 6 months · less than ₹{Math.ceil(price / 6)} a month</span>
+      </div>
+      <Btn kind="gold" className="!mb-0 !mt-2" onClick={() => navigate('/subscription')}>Unlock Pro, ₹{price}</Btn>
     </div>
   );
 }
@@ -306,7 +319,7 @@ export function AttemptResult({ attempt, used, attemptsPerMonth = 3, resetsOn, j
         <WhatsAppStatus attempt={attempt} poll={justSubmitted} />
         <Btn onClick={() => { setI(0); setView('answers'); }}>See my answers</Btn>
         <Btn kind="ghost" onClick={() => setView('fix')}>{answers.some((a) => a.got < a.marks) ? 'Skip to fix-it plan' : 'Next'}</Btn>
-        <ProUnderPlan navigate={navigate} info={proInfo} where="score" />
+        <ProUnderPlan navigate={navigate} info={proInfo} where="score" pct={pct} />
       </>
     );
   }
@@ -388,7 +401,7 @@ export function AttemptResult({ attempt, used, attemptsPerMonth = 3, resetsOn, j
           </div>
         )) : <Box tone="green"><b>Full marks. Superstar!</b></Box>}
       </div>
-      <ProUnderPlan navigate={navigate} info={proInfo} where="plan" />
+      <ProUnderPlan navigate={navigate} info={proInfo} where="plan" pct={(attempt.maxScore ? Math.round((attempt.score / attempt.maxScore) * 100) : 0)} />
       {left != null && (
         <Card className="flex items-center justify-between gap-2">
           <span className="text-[14.5px] font-bold">{left > 0 ? `Retake when ready · ${left} left this month` : `No retakes left · opens again ${fmtDay(resetsOn)}`}</span>
