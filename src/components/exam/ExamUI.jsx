@@ -230,17 +230,21 @@ function LastTime({ now, prev }) {
 
 // Under the fix-it plan, for learners without Pro: the moment a parent sees the score and the plan is where they
 // decide, so offer Pro right there. Hidden for Pro learners, admins, and while the status is unknown.
-function ProUnderPlan({ navigate }) {
+// Shown on the score screen and under the fix-it plan. The Pro status is read once per result (useExamPro).
+const useExamPro = () => {
   const [info, setInfo] = useState(null);
   useEffect(() => {
     let live = true;
     examService.home().then((d) => { if (live) setInfo(d); }).catch(() => {});
     return () => { live = false; };
   }, []);
+  return info;
+};
+function ProUnderPlan({ navigate, info, where }) {
   if (!info || info.pro !== false) return null;
   const locked = (info.chapters || []).filter((c) => c.locked).length;
   return (
-    <div data-exam-pro-cta className="mb-3 rounded-2xl border-[1.5px] border-[#F5C542] bg-gradient-to-b from-[#FFF8DC] to-[#FFFDF3] px-3.5 py-3">
+    <div data-exam-pro-cta={where} className="mb-3 rounded-2xl border-[1.5px] border-[#F5C542] bg-gradient-to-b from-[#FFF8DC] to-[#FFFDF3] px-3.5 py-3">
       <b className="block text-[16.5px] leading-tight text-[#3D2500]" style={DISPLAY}>
         {locked > 0 ? `${locked} more chapter exam${locked === 1 ? '' : 's'} with Pro` : 'Get more from Exam mode with Pro'}
       </b>
@@ -258,6 +262,7 @@ export function AttemptResult({ attempt, used, attemptsPerMonth = 3, resetsOn, j
   const [i, setI] = useState(0);
   const answers = attempt.answers || [];
   const left = used == null ? null : Math.max(0, attemptsPerMonth - used);
+  const proInfo = useExamPro();
   useEffect(() => { window.scrollTo(0, 0); }, [view, i]);
   useEffect(() => {
     if (!justSubmitted || !attempt.maxScore || attempt.score / attempt.maxScore < 0.8) return;
@@ -301,6 +306,7 @@ export function AttemptResult({ attempt, used, attemptsPerMonth = 3, resetsOn, j
         <WhatsAppStatus attempt={attempt} poll={justSubmitted} />
         <Btn onClick={() => { setI(0); setView('answers'); }}>See my answers</Btn>
         <Btn kind="ghost" onClick={() => setView('fix')}>{answers.some((a) => a.got < a.marks) ? 'Skip to fix-it plan' : 'Next'}</Btn>
+        <ProUnderPlan navigate={navigate} info={proInfo} where="score" />
       </>
     );
   }
@@ -382,7 +388,7 @@ export function AttemptResult({ attempt, used, attemptsPerMonth = 3, resetsOn, j
           </div>
         )) : <Box tone="green"><b>Full marks. Superstar!</b></Box>}
       </div>
-      <ProUnderPlan navigate={navigate} />
+      <ProUnderPlan navigate={navigate} info={proInfo} where="plan" />
       {left != null && (
         <Card className="flex items-center justify-between gap-2">
           <span className="text-[14.5px] font-bold">{left > 0 ? `Retake when ready · ${left} left this month` : `No retakes left · opens again ${fmtDay(resetsOn)}`}</span>
