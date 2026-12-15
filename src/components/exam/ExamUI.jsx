@@ -244,27 +244,15 @@ const useExamPro = () => {
 function ProUnderPlan({ navigate, info, where, pct }) {
   const { access } = useAccess();
   if (!info || info.pro !== false) return null;
-  const locked = (info.chapters || []).filter((c) => c.locked).length;
   // The live Pro price (Admin → Payments), else the relaunch price
   const price = Number(access?.plan?.amount) || 99;
-  const was = Number(access?.plan?.discountedFrom) || 0;
   const head = pct < 60
     ? 'Gaps like these are hiding in other chapters too'
     : 'Great score! Is every chapter this strong?';
-  const chapters = locked > 0 ? `${locked} more chapter exam${locked === 1 ? ' is' : 's are'} locked 🔒` : 'Every chapter, every exam';
   return (
-    <div data-exam-pro-cta={where} className="mb-3 rounded-2xl border-2 border-[#F5B400] bg-gradient-to-b from-[#FFF3C4] to-[#FFFBEA] px-3.5 py-3 shadow-[0_3px_0_0_#F5C542]">
-      <b className="block text-[17.5px] leading-tight text-[#3D2500]" style={DISPLAY}>{head}</b>
-      <p className="mt-1.5 text-[14px] font-bold leading-snug text-[#8A4B00]">{chapters}</p>
-      <p className="mt-1 text-[13.5px] font-semibold leading-snug text-[#6B5600]">
-        Find the weak spots before the school exam does: every lesson, an exam for each chapter, a fix-it plan and a WhatsApp report to parents after each one.
-      </p>
-      <div className="mt-2 flex items-baseline gap-2">
-        {was > price && <s className="text-[14px] font-bold text-[#9A8A5A]">₹{was}</s>}
-        <b className="text-[20px] font-black text-[#3D2500]" style={DISPLAY}>₹{price}</b>
-        <span className="text-[13px] font-bold text-[#6B5600]">for 6 months · less than ₹{Math.ceil(price / 6)} a month</span>
-      </div>
-      <Btn kind="gold" className="!mb-0 !mt-2" onClick={() => navigate('/subscription')}>Unlock Pro, ₹{price}</Btn>
+    <div data-exam-pro-cta={where} className="mb-3 rounded-2xl bg-gradient-to-br from-[#4C1D95] to-[#2E0854] px-3.5 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_0_0_#1E0538]">
+      <b className="block text-[18px] leading-tight text-[#FDE68A]" style={DISPLAY}>{head}</b>
+      <Btn kind="gold" className="!mb-0 !mt-3 !text-[17px] !bg-gradient-to-r !from-[#FDE68A] !via-[#FCD34D] !to-[#F59E0B] !text-[#3B0764] !shadow-[0_4px_0_0_#B45309]" onClick={() => navigate('/subscription')}>Unlock Pro, ₹{price}</Btn>
     </div>
   );
 }
