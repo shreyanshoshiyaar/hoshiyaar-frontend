@@ -312,6 +312,8 @@ export default function ExamRun() {
       {step === 'checking' && <Checking />}
 
       {step === 'result' && result && (
+        <>
+        <BackLink onClick={toExam} />
         <AttemptResult
           attempt={result.attempt}
           used={result.used}
@@ -320,6 +322,7 @@ export default function ExamRun() {
           justSubmitted
           onDone={toExam}
         />
+        </>
       )}
     </Page>
   );

@@ -4,7 +4,7 @@ import examService from '../../services/examService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { setLastWorld } from '../../utils/world.js';
 import BottomNavigation from '../layout/BottomNavigation.jsx';
-import { Page, Title, Btn, Pill, Marks, Card, fmtDay, errMessage, errReason, AttemptDots, DISPLAY, Heading } from './ExamUI.jsx';
+import { Page, Title, Btn, Pill, Marks, Card, fmtDay, errMessage, errReason, AttemptDots, DISPLAY, Heading, ProPrice } from './ExamUI.jsx';
 
 // Exam mode page: parent's WhatsApp number (required), then the chapters with an exam.
 //   Exam mode is a Pro feature: on the free plan every chapter shows PRO and opens the Pro sheet (unless the
@@ -94,7 +94,7 @@ function ChapterCard({ c, data, onPro, onNeedNumber, navigate }) {
     return (
       <div className="mb-2.5 rounded-2xl border-[1.5px] border-[#E2B23A] bg-[#FFFAF0] px-3.5 py-3 shadow-[0_3px_0_0_#F1DDA6]">
         <div className="flex items-start justify-between gap-2"><b className="text-[15.5px] leading-snug text-[#111B33]" style={DISPLAY}>{c.title}</b><Pill tone="pro">PRO 🔒</Pill></div>
-        <Btn kind="gold" className="!mb-0 !mt-2 !min-h-[44px] !py-2 !text-[15px]" onClick={toPro} aria-label={`${c.title}: unlock with HoshiYaar Pro`}>🔒 Unlock with Pro</Btn>
+        <Btn kind="gold" className="!mb-0 !mt-2 !min-h-[44px] !py-2 !text-[15px]" onClick={toPro} aria-label={`${c.title}: unlock with HoshiYaar Pro`}>🔒 Unlock with Pro · <ProPrice /></Btn>
       </div>
     );
   }

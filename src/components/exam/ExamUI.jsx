@@ -231,6 +231,15 @@ function LastTime({ now, prev }) {
 
 // Under the fix-it plan, for learners without Pro: the moment a parent sees the score and the plan is where they
 // decide, so offer Pro right there. Hidden for Pro learners, admins, and while the status is unknown.
+// The Pro price as Admin → Payments sets it: "₹599 ₹99" (crossed-out price first), else the relaunch price.
+// Used on every Exam mode Pro button, so a price change shows everywhere.
+export function ProPrice() {
+  const { access } = useAccess();
+  const price = Number(access?.plan?.amount) || 99;
+  const was = Number(access?.plan?.discountedFrom) || 0;
+  return <>{was > price && <s className="mr-1 font-bold opacity-60">₹{was}</s>}₹{price}</>;
+}
+
 // Shown on the score screen and under the fix-it plan. The Pro status is read once per result (useExamPro).
 const useExamPro = () => {
   const [info, setInfo] = useState(null);
@@ -242,30 +251,21 @@ const useExamPro = () => {
   return info;
 };
 function ProUnderPlan({ navigate, info, where, pct }) {
-  const { access } = useAccess();
   if (!info || info.pro !== false) return null;
-  // The live Pro price (Admin → Payments), else the relaunch price
-  const price = Number(access?.plan?.amount) || 99;
-  const was = Number(access?.plan?.discountedFrom) || 0;
   const locked = (info.chapters || []).filter((c) => c.locked).length;
   const head = pct < 60
     ? 'Gaps like these are hiding in other chapters too'
     : 'Great score! Is every chapter this strong?';
   return (
     <div data-exam-pro-cta={where} className="mb-3 rounded-2xl bg-gradient-to-br from-[#4C1D95] to-[#2E0854] px-3.5 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_0_0_#1E0538]">
-      <b className="block text-[18px] leading-tight text-[#FDE68A]" style={DISPLAY}>{head}</b>
-      {locked > 0 && <p className="mt-1 text-[13.5px] font-bold text-white/80">🔒 {locked} more chapter exam{locked === 1 ? ' is' : 's are'} locked</p>}
+      <b className="block text-[18px] leading-tight text-white" style={DISPLAY}>{head}</b>
+      {locked > 0 && <p className="mt-1 text-[13.5px] font-bold text-white">🔒 {locked} more chapter exam{locked === 1 ? ' is' : 's are'} locked</p>}
       <ul className="mt-2.5 space-y-1 text-[14px] font-bold text-white">
         {['Every lesson and every chapter exam', 'A fix-it plan after each exam', 'WhatsApp report to parents every time'].map((t) => (
           <li key={t} className="flex items-center gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#FCD34D] text-[12px] font-black text-[#3B0764]">✓</span>{t}</li>
         ))}
       </ul>
-      <div className="mt-2.5 flex items-baseline gap-2">
-        {was > price && <s className="text-[14px] font-bold text-white/55">₹{was}</s>}
-        <b className="text-[21px] font-black text-[#FDE68A]" style={DISPLAY}>₹{price}</b>
-        <span className="text-[13px] font-bold text-white/80">for 6 months · less than ₹{Math.ceil(price / 6)} a month</span>
-      </div>
-      <Btn kind="gold" className="!mb-0 !mt-2.5 !text-[17px] !bg-gradient-to-r !from-[#FDE68A] !via-[#FCD34D] !to-[#F59E0B] !text-[#3B0764] !shadow-[0_4px_0_0_#B45309]" onClick={() => navigate('/subscription')}>Unlock Pro, ₹{price}</Btn>
+      <Btn kind="gold" className="!mb-0 !mt-2.5 !text-[17px] !bg-gradient-to-r !from-[#FDE68A] !via-[#FCD34D] !to-[#F59E0B] !text-[#3B0764] !shadow-[0_4px_0_0_#B45309]" onClick={() => navigate('/subscription')}>Unlock Pro, <ProPrice /></Btn>
     </div>
   );
 }
