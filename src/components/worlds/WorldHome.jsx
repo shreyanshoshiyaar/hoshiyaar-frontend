@@ -8,6 +8,8 @@ import StatusIcon from './StatusIcon.jsx';
 import { gitaFreeTotal, gitaFreeLeft } from './GitaOffer.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useExamMode } from '../../hooks/useExamMode.js';
+import { useWorlds } from '../../hooks/useWorlds.js';
+import { SstHeroArt } from './SstLanding.jsx';
 
 // Home with two big world cards (Science, Gita) on an illustrated page background, per the client's design.
 // The three pictures (page background, Science card, Gita card) come from the "home_art" setting, so they can be
@@ -40,6 +42,12 @@ const FALLBACK = {
     src: gitaArt,
     img: 'right-0 top-0 h-full w-[62%] object-cover object-center',
     scrim: 'linear-gradient(to right, #3A0F04 0%, #3A0F04 36%, rgba(58,15,4,0.55) 48%, rgba(58,15,4,0) 64%), linear-gradient(to top, rgba(28,8,2,0.75) 0%, rgba(28,8,2,0.25) 30%, rgba(28,8,2,0) 50%)',
+  },
+  // SST (Social Science): drawn in the app (sky, mountains, green land) until the client's art is set
+  sst: {
+    bg: 'linear-gradient(180deg, #58B4F0 0%, #D3EEFB 100%)',
+    Art: SstHeroArt,
+    scrim: 'linear-gradient(160deg, rgba(14,75,90,0.55) 0%, rgba(14,75,90,0) 45%), linear-gradient(to top, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 30%)',
   },
   // Exam mode: the client's picture (a child answering, parent with the report); "exam" in home_art replaces it
   exam: {
@@ -75,6 +83,7 @@ const Door = ({ world, art, title, tag = 'World', line, sub, cta, status, badge,
     >
       {art
         ? <img src={art} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" decoding="async" />
+        : f.Art ? <f.Art className="pointer-events-none absolute inset-0 w-full h-full" />
         : <img src={f.src} alt="" aria-hidden="true" className={`pointer-events-none absolute ${f.img} max-w-none`} decoding="async" />}
       <span className="pointer-events-none absolute inset-0" style={{ background: art ? ART_SCRIM : f.scrim }} aria-hidden="true" />
 
@@ -176,8 +185,9 @@ const gitaStatus = (gita) => {
 };
 
 export default function WorldHome({
-  stars, myRank, myStreak, isMobile, firstName, lastWorld, science, gita, access, onScience, onGita, onShare,
+  stars, myRank, myStreak, isMobile, firstName, lastWorld, science, gita, access, onScience, onGita, onSst, onShare,
 }) {
+  const { sstLive } = useWorlds();
   const now = useMinuteTick();
   const art = useHomeArt();
   const navigate = useNavigate();
@@ -209,7 +219,23 @@ export default function WorldHome({
       onClick={onGita}
     />
   );
-  const doors = lastWorld === 'gita' ? [gitaDoor, scienceDoor] : [scienceDoor, gitaDoor];
+  // SST (Social Science): its own world, shown once a chapter is live (admins see it with drafts)
+  const sstDoor = sstLive && (
+    <Door
+      key="sst"
+      world="sst"
+      art={art.sst}
+      title="SST"
+      line="Maps, mountains and the world around you"
+      status={{ text: 'Social Science' }}
+      cta={lastWorld === 'sst' ? 'Continue' : 'Start'}
+      onClick={onSst}
+    />
+  );
+  // The world opened last comes first
+  const all = { science: scienceDoor, gita: gitaDoor, sst: sstDoor };
+  const doors = [lastWorld, ...['science', 'sst', 'gita'].filter((w) => w !== lastWorld)].map((w) => all[w]).filter(Boolean);
+  const boxes = doors.length + (exam.visible ? 1 : 0);
 
   // Page background: ONE picture (1080 x 2340) with a plain band in the middle. Its top part (rows 0-1170) is pinned
   // to the top of the page and its bottom part (rows 1638-2340) to the bottom; the plain colour fills the space
@@ -243,14 +269,15 @@ export default function WorldHome({
       <div className="relative">
       <HeaderBar stars={stars} myRank={myRank} myStreak={myStreak} centered />
       {/* Desktop: Science, Gita and Exam side by side in one row (wider page so each card keeps its phone size) */}
-      <div className={isMobile ? 'px-4' : `${exam.visible ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4`}>
+      <div className={isMobile ? 'px-4' : `${boxes === 3 ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4`}>
         <div className="mt-4 mb-4 px-1 flex items-start gap-1">
           <div>
             {firstName && <p className="text-[17px] font-semibold text-[#1E2A4A]">Hi {firstName},</p>}
             <p className="text-[28px] font-black leading-tight text-[#0F1B3D]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>Where to today?</p>
           </div>
         </div>
-        <div className={isMobile ? 'flex flex-col gap-4' : `grid grid-cols-2 ${exam.visible ? 'lg:grid-cols-3' : ''} gap-5`}>
+        {/* Desktop: three boxes in a row, or four as a 2 x 2 grid */}
+        <div className={isMobile ? 'flex flex-col gap-4' : `grid grid-cols-2 ${boxes === 3 ? 'lg:grid-cols-3' : ''} gap-5`}>
           {doors}
           {exam.visible && <ExamCard art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />}
         </div>
