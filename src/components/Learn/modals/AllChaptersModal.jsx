@@ -59,7 +59,9 @@ const AllChaptersModal = ({
     setOther({ loading: true, failed: false, groups: null });
     try {
       const classes = ((await curriculumService.listClasses(board))?.data || [])
-        .filter((c) => c?.name && classNumber(c.name) !== ownClass)
+        // Every class is kept: own, higher and lower are split when shown, so a class change while
+        // this panel stays loaded still puts each class in the right tab
+        .filter((c) => c?.name)
         .sort((a, b) => (Number(classNumber(a.name)) || 0) - (Number(classNumber(b.name)) || 0));
       const groups = await Promise.all(classes.map(async (cls) => {
         const resp = await curriculumService.listChapters(board, subjectName, { classTitle: cls.name });
