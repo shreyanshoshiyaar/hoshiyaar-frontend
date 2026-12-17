@@ -156,14 +156,14 @@ export default function DuolingoChapterView({
             </p>
 
             {/* Action Pills Row */}
-            <div className="flex items-center justify-between gap-2 mt-2 pt-0.5">
-              {/* Lesson language (Hinglish chapters); the subject pill was removed */}
-              <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-0.5">
+              {/* Lesson language (Hinglish chapters); on narrow phones it takes its own line */}
+              <div className="flex-1 basis-[160px] min-w-0 empty:hidden">
                 <LessonLanguageSwitch variant="map" wide show={hinglish} chapterId={chapterId} />
               </div>
 
               {/* All Chapters Button */}
-              <AllChaptersButton onClick={onOpenChapters} />
+              <AllChaptersButton onClick={onOpenChapters} className="ml-auto" />
             </div>
 
           </div>

@@ -86,7 +86,7 @@ export default function LessonLanguageSwitch({ variant = 'lesson', show, dark = 
     // Chapter card: just the two buttons, words written out
     return (
       <>
-        <div role="group" aria-label="Lesson language" className="flex items-center rounded-full bg-black/30 border border-white/15 p-1 backdrop-blur-md">
+        <div role="group" aria-label="Lesson language" className="flex w-full items-center rounded-full bg-black/30 border border-white/15 p-1 backdrop-blur-md">
           {OPTIONS.map((o) => {
             const on = lang === o.lang;
             return (
@@ -95,7 +95,7 @@ export default function LessonLanguageSwitch({ variant = 'lesson', show, dark = 
                 type="button"
                 aria-pressed={on}
                 onClick={() => pick(o.lang)}
-                className={`h-9 px-4 rounded-full text-[13px] font-extrabold transition-all duration-200 active:scale-95 ${on ? 'bg-white text-[#1D4ED8] shadow-[0_2px_8px_rgba(0,0,0,0.25)]' : 'text-white/75 hover:text-white'}`}
+                className={`h-9 flex-1 min-w-0 px-2 whitespace-nowrap rounded-full text-[13px] font-extrabold transition-all duration-200 active:scale-95 ${on ? 'bg-white text-[#1D4ED8] shadow-[0_2px_8px_rgba(0,0,0,0.25)]' : 'text-white/75 hover:text-white'}`}
               >
                 {o.label}
               </button>
