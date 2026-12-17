@@ -72,7 +72,50 @@ const BookIcon = () => (
   </svg>
 );
 
-const Door = ({ world, art, title, tag = 'World', line, sub, cta, status, badge, onClick }) => {
+// Phone: four small boxes in a 2 x 2 grid, so every world fits on one screen without scrolling
+const SmallDoor = ({ world, art, title, tag = 'World', cta, status, badge, onClick }) => {
+  const f = FALLBACK[world];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-door={world}
+      className="group relative w-full aspect-[4/5] [@media(max-height:720px)]:aspect-square overflow-hidden rounded-[20px] text-left text-white cursor-pointer transition-transform duration-300 ease-out active:scale-[0.97] ring-2 ring-white/80 shadow-[0_10px_22px_-10px_rgba(15,27,61,0.45)]"
+      style={{ background: f.bg }}
+    >
+      {art
+        ? <img src={art} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full object-cover" decoding="async" />
+        : f.Art ? <f.Art className="pointer-events-none absolute inset-0 w-full h-full" />
+        : <img src={f.src} alt="" aria-hidden="true" className={`pointer-events-none absolute ${f.img} max-w-none`} decoding="async" />}
+      <span className="pointer-events-none absolute inset-0" style={{ background: art ? ART_SCRIM : f.scrim }} aria-hidden="true" />
+      {badge && <span className="absolute right-2 top-2 rounded-md bg-[#FFD84D] px-1.5 py-0.5 text-[10px] font-black text-[#3D2A00] shadow-[0_2px_6px_rgba(0,0,0,0.2)]">{badge}</span>}
+      <div className="absolute left-3 top-2.5" style={{ textShadow: TEXT_SHADOW }}>
+        <p className="text-[24px] font-black uppercase leading-[0.95] tracking-[0.02em]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>{title}</p>
+        <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-[0.3em]" aria-hidden="true">{tag}</span>
+      </div>
+      <div className="absolute left-1.5 right-1.5 bottom-1.5 rounded-[14px] bg-[#0B1023]/50 backdrop-blur-md ring-1 ring-white/15 p-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.25)]">
+        {status?.text && (
+          status.tone === 'warn' ? (
+            <span className="mb-1 flex max-w-full items-center gap-1 rounded-full bg-[#FDE68A] px-1.5 py-0.5 text-[10px] font-bold text-[#78350F]">
+              {status.icon && <StatusIcon name={status.icon} className="w-[10px] h-[10px]" />}<span className="truncate">{status.text}</span>
+            </span>
+          ) : (
+            <span className="mb-1 flex items-center gap-1 px-0.5 text-[11px] font-bold text-white">
+              {status.icon && <StatusIcon name={status.icon} className="w-[11px] h-[11px]" />}<span className="truncate">{status.text}</span>
+            </span>
+          )
+        )}
+        <span className="flex w-full items-center justify-between gap-1 rounded-[11px] bg-white pl-2.5 pr-1 py-1 text-[13px] font-bold text-[#1E1B4B] shadow-[0_2px_8px_rgba(0,0,0,0.2)]">
+          <span className="truncate">{cta}</span> <PlayIcon />
+        </span>
+      </div>
+    </button>
+  );
+};
+
+const Door = (props) => {
+  if (props.small) return <SmallDoor {...props} />;
+  const { world, art, title, tag = 'World', line, sub, cta, status, badge, onClick } = props;
   const f = FALLBACK[world];
   return (
     <button
@@ -123,8 +166,9 @@ const Door = ({ world, art, title, tag = 'World', line, sub, cta, status, badge,
 // Exam mode: its own card under the two worlds (not part of Science), drawn like them. Shows the last exam once
 // there is one.
 const chapterShort = (t) => String(t || '').replace(/^Chapter\s*\d+\s*[:.\-]\s*/i, '').trim() || String(t || '');
-const ExamCard = ({ art, last, onClick }) => (
+const ExamCard = ({ art, last, onClick, small }) => (
   <Door
+    small={small}
     world="exam"
     art={art}
     title="Exam"
@@ -236,6 +280,8 @@ export default function WorldHome({
   const all = { science: scienceDoor, gita: gitaDoor, sst: sstDoor };
   const doors = [lastWorld, ...['science', 'sst', 'gita'].filter((w) => w !== lastWorld)].map((w) => all[w]).filter(Boolean);
   const boxes = doors.length + (exam.visible ? 1 : 0);
+  // Phone with 3 or more boxes: small 2 x 2 boxes so all of them fit on one screen
+  const smallDoors = isMobile && boxes === 4; // phone with four boxes: a 2 x 2 grid so all four fit on one screen
 
   // Page background: ONE picture (1080 x 2340) with a plain band in the middle. Its top part (rows 0-1170) is pinned
   // to the top of the page and its bottom part (rows 1638-2340) to the bottom; the plain colour fills the space
@@ -277,9 +323,9 @@ export default function WorldHome({
           </div>
         </div>
         {/* Desktop: three boxes in a row, or four as a 2 x 2 grid */}
-        <div className={isMobile ? 'flex flex-col gap-4' : `grid grid-cols-2 ${boxes === 3 ? 'lg:grid-cols-3' : ''} gap-5`}>
-          {doors}
-          {exam.visible && <ExamCard art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />}
+        <div className={isMobile ? (smallDoors ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-4') : `grid grid-cols-2 ${boxes === 3 ? 'lg:grid-cols-3' : ''} gap-5`}>
+          {doors.map((d, i) => React.cloneElement(d, { small: smallDoors, key: d.key ?? d.props.world ?? i }))}
+          {exam.visible && <ExamCard small={smallDoors} art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />}
         </div>
         <ShareRow onClick={onShare} />
       </div>
