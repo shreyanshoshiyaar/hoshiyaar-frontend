@@ -359,9 +359,11 @@ export const playTtsAudio = (text, speaker = 'Arpit Sir', onEnd) => {
   const p = audio.play();
   if (p && typeof p.then === 'function') {
     p.catch(err => {
+      // A newer line already replaced this clip (its handlers were cleared): nothing to fall back to
+      if (activePlayingAudio !== audio || err?.name === 'AbortError') return;
       console.warn('[TTS] Autoplay blocked, unlocking:', err);
       unlockMobileAudio();
-      audio.onerror();
+      if (typeof audio.onerror === 'function') audio.onerror();
     });
   }
   return audio;
