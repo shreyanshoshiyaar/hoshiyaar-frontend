@@ -57,6 +57,15 @@ const FALLBACK = {
     scrim: 'linear-gradient(160deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 45%), linear-gradient(to top, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 30%)',
   },
 };
+// The client's pictures built into the app (the home_art setting can replace each one):
+// the wide SST card, and the tall 4:5 pictures the phone's 2 x 2 grid uses for every box
+const BUILT_IN = {
+  sst: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588868/img-to-link/lx9gjzndgke2nukgb74m.webp',
+  scienceMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588861/img-to-link/bfznhj5pytdfaagyv172.webp',
+  sstMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588864/img-to-link/uqlsguit6hk4upevfno4.webp',
+  gitaMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588866/img-to-link/m1auihujzhrnyunzeltp.webp',
+  examMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588867/img-to-link/gvsozpnpbxy2ajhantxw.webp',
+};
 // With the client's full-card art: a soft shade behind the title (top left) and the button row (bottom)
 const ART_SCRIM = 'linear-gradient(160deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0) 42%), linear-gradient(to top, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 30%)';
 const TEXT_SHADOW = '0 2px 10px rgba(0,0,0,0.45), 0 1px 2px rgba(0,0,0,0.4)';
@@ -73,8 +82,9 @@ const BookIcon = () => (
 );
 
 // Phone: four small boxes in a 2 x 2 grid, so every world fits on one screen without scrolling
-const SmallDoor = ({ world, art, title, tag = 'World', cta, status, badge, onClick }) => {
+const SmallDoor = ({ world, art: wideArt, artSmall, title, tag = 'World', cta, status, badge, onClick }) => {
   const f = FALLBACK[world];
+  const art = artSmall || wideArt;
   return (
     <button
       type="button"
@@ -166,11 +176,12 @@ const Door = (props) => {
 // Exam mode: its own card under the two worlds (not part of Science), drawn like them. Shows the last exam once
 // there is one.
 const chapterShort = (t) => String(t || '').replace(/^Chapter\s*\d+\s*[:.\-]\s*/i, '').trim() || String(t || '');
-const ExamCard = ({ art, last, onClick, small }) => (
+const ExamCard = ({ art, artSmall, last, onClick, small }) => (
   <Door
     small={small}
     world="exam"
     art={art}
+    artSmall={artSmall}
     title="Exam"
     tag="Mode"
     badge="NEW"
@@ -243,6 +254,7 @@ export default function WorldHome({
       key="science"
       world="science"
       art={art.science}
+      artSmall={art.scienceMobile || BUILT_IN.scienceMobile}
       title="Science"
       line="Science fun and mini-experiments"
       sub={science?.title || ''}
@@ -256,6 +268,7 @@ export default function WorldHome({
       key="gita"
       world="gita"
       art={art.gita}
+      artSmall={art.gitaMobile || BUILT_IN.gitaMobile}
       title="Gita"
       line="Answers to life's big questions"
       status={gitaStatus(gita)}
@@ -268,7 +281,8 @@ export default function WorldHome({
     <Door
       key="sst"
       world="sst"
-      art={art.sst}
+      art={art.sst || BUILT_IN.sst}
+      artSmall={art.sstMobile || BUILT_IN.sstMobile}
       title="SST"
       line="Maps, mountains and the world around you"
       status={{ text: 'Social Science' }}
@@ -325,7 +339,7 @@ export default function WorldHome({
         {/* Desktop: three boxes in a row, or four as a 2 x 2 grid */}
         <div className={isMobile ? (smallDoors ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-4') : `grid grid-cols-2 ${boxes === 3 ? 'lg:grid-cols-3' : ''} gap-5`}>
           {doors.map((d, i) => React.cloneElement(d, { small: smallDoors, key: d.key ?? d.props.world ?? i }))}
-          {exam.visible && <ExamCard small={smallDoors} art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />}
+          {exam.visible && <ExamCard small={smallDoors} art={art.exam} artSmall={art.examMobile || BUILT_IN.examMobile} last={exam.last} onClick={() => navigate('/exam')} />}
         </div>
         <ShareRow onClick={onShare} />
       </div>

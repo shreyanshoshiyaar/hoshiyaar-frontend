@@ -14,6 +14,11 @@ const FIELDS = [
   { key: 'science', label: 'Science card', size: '1200 × 750 px (16:10)', hint: 'Title goes top-left, the button bar along the bottom. No text in the picture.' },
   { key: 'gita', label: 'Gita card', size: '1200 × 750 px (16:10)', hint: 'Title goes top-left, the button bar along the bottom. No text in the picture.' },
   { key: 'exam', label: 'Exam mode card', size: '1200 × 750 px (16:10)', hint: 'Under the two worlds. Title goes top-left, the button bar along the bottom. No text in the picture.' },
+  { key: 'sst', label: 'SST card', size: '1200 × 750 px (16:10)', hint: 'Title goes top-left, the button bar along the bottom. No text in the picture. Empty = the picture built into the app.' },
+  { key: 'scienceMobile', label: 'Science box (phones)', size: '1120 × 1400 px (4:5)', hint: 'Phones with four boxes show a 2 × 2 grid. Keep the main part in the middle square. Empty = built-in picture.' },
+  { key: 'sstMobile', label: 'SST box (phones)', size: '1120 × 1400 px (4:5)', hint: 'Keep the main part in the middle square. Empty = built-in picture.' },
+  { key: 'gitaMobile', label: 'Gita box (phones)', size: '1120 × 1400 px (4:5)', hint: 'Keep the main part in the middle square. Empty = built-in picture.' },
+  { key: 'examMobile', label: 'Exam box (phones)', size: '1120 × 1400 px (4:5)', hint: 'Keep the main part in the middle square. Empty = built-in picture.' },
   { key: 'backgroundDesktop', label: 'Page background (desktop, optional)', size: '1920 × 1080 px', hint: 'Shown on computers. Leave empty for the soft sky gradient.' },
 ];
 
