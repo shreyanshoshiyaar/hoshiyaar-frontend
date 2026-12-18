@@ -186,7 +186,11 @@ const Learn = () => {
               }
               await saveOnboardingData();
               setStep(5);
-              if (location.pathname !== '/home') {
+              // Stay on a page the student opened on purpose (a world, Plans, Exam, a chapter map);
+              // only the plain Learn page goes on to Home.
+              const keepPage = ['/home', '/sst', '/gita', '/science', '/plans', '/exam'].includes(location.pathname)
+                || new URLSearchParams(location.search).has('chapterId');
+              if (!keepPage) {
                 navigate('/home', { replace: true });
               }
             }} 
