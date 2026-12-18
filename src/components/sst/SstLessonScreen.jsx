@@ -393,7 +393,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
         {picRow && (
           <div className="w-full md:w-1/2 lg:w-7/12 flex-shrink-0 flex justify-center">
             <div className="relative w-full rounded-[18px] overflow-hidden border-2 border-[#CFCDC6] shadow-[0_4px_0_#CFCDC6] bg-white"
-              style={{ aspectRatio: String(ratio), maxWidth: `calc(${isWide ? 70 : 30}dvh * ${ratio})` }}>
+              style={{ aspectRatio: String(ratio), maxWidth: `calc(${isWide ? 70 : 36}dvh * ${ratio})` }}>
               <SstScene scene={parseIJ(picRow).scene} state={parseIJ(picRow).state || parseIJ(picRow).start} view={parseIJ(picRow).view} cast={parseIJ(picRow).cast} fallback={picRow?.imageUrl || ''} />
               {bag}
             </div>
