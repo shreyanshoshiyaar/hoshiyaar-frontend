@@ -80,6 +80,7 @@ function StreakPopup() {
 }
 const SubscriptionPage = lazy(() => import('./components/features/Subscription/SubscriptionPage.jsx'));
 const GitaProPage = lazy(() => import('./components/worlds/GitaProPage.jsx'));
+const SstProPage = lazy(() => import('./components/worlds/SstProPage.jsx'));
 const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboard.jsx'));
 const ClassroomDetail = lazy(() => import('./components/teacher/ClassroomDetail.jsx'));
 
@@ -555,6 +556,17 @@ function App() {
                     <ProtectedRoute>
                       <ErrorBoundary>
                         <SubscriptionPage />
+                      </ErrorBoundary>
+                    </ProtectedRoute>
+                  } 
+                />
+                {/* SST Pass: the Social Science world's own pass */}
+                <Route 
+                  path="/sst-pro" 
+                  element={
+                    <ProtectedRoute>
+                      <ErrorBoundary>
+                        <SstProPage />
                       </ErrorBoundary>
                     </ProtectedRoute>
                   } 

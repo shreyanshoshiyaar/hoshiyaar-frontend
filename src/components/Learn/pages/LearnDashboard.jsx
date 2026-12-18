@@ -601,8 +601,14 @@ const LearnDashboard = ({ onboardingData }) => {
     // Gita: each chapter is bought on its own
     if (mod.accessGita) return Boolean(access) && access.state !== 'open' && !access?.gita?.hasPass &&
       !(access?.gita?.ownedChapters || []).includes(String(mod.chapterId?._id || mod.chapterId || ''));
-    // SST: one SST Pass opens every SST chapter
-    if (mod.accessSst) return Boolean(access) && access.state !== 'open' && !access?.sst?.hasPass;
+    // SST: one SST Pass opens every SST chapter; while the SST free trial runs (or before it starts) lessons are
+    // open, and lessons played in it stay open
+    if (mod.accessSst) {
+      const sx = access?.sst || {};
+      if (!access || access.state === 'open' || sx.hasPass) return false;
+      if ((sx.playedModuleIds || []).includes(String(mod._id))) return false;
+      return !(sx.trialState === 'trial_not_started' || sx.trialState === 'trial_active');
+    }
     if (mod.accessPro) return Boolean(access) && access.state !== 'pass' && access.state !== 'open';
     return Boolean(access?.locked);
   };
@@ -2347,7 +2353,7 @@ const LearnDashboard = ({ onboardingData }) => {
             <NavPracticeIcon active={sideLearn} />
             <span>Learn</span>
           </a>
-          {examMode.visible && getLastWorld(user) !== 'gita' && (
+          {examMode.visible && !['gita', 'sst'].includes(getLastWorld(user)) && (
             <a
               href="#"
               onClick={(e) => { e.preventDefault(); navigate('/exam'); }}

@@ -51,8 +51,8 @@ export default function DesktopSideNav() {
         <img src="https://res.cloudinary.com/imq5966f/image/upload/f_auto,q_auto,w_400,c_limit/v1791543780/img-to-link/bihseec7aigbmau4amnd.png" alt="HoshiYaar Logo" className="h-10 w-auto" />
       </div>
       <Item onClick={() => navigate('/home')} icon={ICONS.home}><span>Home</span></Item>
-      <Item onClick={() => navigate(gitaLive ? (world === 'gita' ? '/gita' : '/science') : '/learn')} icon={ICONS.learn}><span>Learn</span></Item>
-      {exam.visible && world !== 'gita' && <Item active={isExam} onClick={() => navigate('/exam')} icon={ICONS.exam}><span>Exam</span></Item>}
+      <Item onClick={() => navigate(world === 'sst' ? '/sst' : gitaLive ? (world === 'gita' ? '/gita' : '/science') : '/learn')} icon={ICONS.learn}><span>Learn</span></Item>
+      {exam.visible && !['gita', 'sst'].includes(world) && <Item active={isExam} onClick={() => navigate('/exam')} icon={ICONS.exam}><span>Exam</span></Item>}
       <Item onClick={() => navigate('/ranks')} icon={ICONS.ranks}><span>Ranks</span></Item>
       {gitaLive
         ? <Item onClick={() => navigate('/plans')} icon={<ProIcon />}><span>Plans</span></Item>

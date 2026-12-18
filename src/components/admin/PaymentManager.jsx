@@ -70,6 +70,8 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         sstPassPrice: data.config?.sstPassPrice ?? 99,
         sstPassOriginalPrice: data.config?.sstPassOriginalPrice ?? 599,
         sstPassDays: data.config?.sstPassDays ?? 180,
+        sstTrialHours: data.config?.sstTrialHours ?? 48,
+        sstTrialLessonLimit: data.config?.sstTrialLessonLimit ?? 7,
         gitaPassPrice: data.config?.gitaPassPrice ?? 99,
         gitaPassOriginalPrice: data.config?.gitaPassOriginalPrice ?? 599,
       });
@@ -119,6 +121,8 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         sstPassPrice: Number(config.sstPassPrice),
         sstPassOriginalPrice: Number(config.sstPassOriginalPrice),
         sstPassDays: Number(config.sstPassDays),
+        sstTrialHours: Number(config.sstTrialHours),
+        sstTrialLessonLimit: Number(config.sstTrialLessonLimit),
         gitaPassPrice: Number(config.gitaPassPrice),
         gitaPassOriginalPrice: Number(config.gitaPassOriginalPrice),
         gitaOfferEndsAt: config.gitaOfferEndsAt ? new Date(config.gitaOfferEndsAt).toISOString() : ''
@@ -481,13 +485,30 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
             {/* SST world: free lessons per class, then one SST Pass for every SST chapter */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-50 to-sky-50 border border-cyan-200">
               <p className="text-xs font-black text-cyan-900 uppercase tracking-wider mb-3">🗺️ SST world (SST Pass)</p>
+              {/* SST free trial: its own clock, counted like the Science trial */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST free trial (hours)</label>
+                  <input type="number" min="0" max="720" value={config.sstTrialHours ?? 48} data-sst-setting="sstTrialHours"
+                    onChange={(e) => setConfig({ ...config, sstTrialHours: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Starts at the student's first locked SST lesson, like the Science trial, on its own clock. 0 = no SST trial. Default: 48.</p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST trial lessons</label>
+                  <input type="number" min="0" max="500" value={config.sstTrialLessonLimit ?? 7} data-sst-setting="sstTrialLessonLimit"
+                    onChange={(e) => setConfig({ ...config, sstTrialLessonLimit: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The trial ends after this many SST lessons or when the hours run out, whichever comes first. Lessons played stay open. Default: 7.</p>
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Free SST lessons</label>
                   <input type="number" min="0" max="500" value={config.sstFreeLessons ?? 3} data-sst-setting="sstFreeLessons"
                     onChange={(e) => setConfig({ ...config, sstFreeLessons: e.target.value })}
                     className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
-                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The first SST lessons of each class, in order, free for everyone. 0 = none. Default: 3.</p>
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The first SST lessons of each class, in order, free for everyone, before the trial starts. 0 = none. Default: 3.</p>
                 </div>
                 <div>
                   <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST Pass price (₹)</label>

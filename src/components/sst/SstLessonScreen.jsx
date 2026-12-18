@@ -7,7 +7,7 @@ import ConceptExitConfirm from '../modals/ConceptExitConfirm.jsx';
 import { getStageInfoForIndex } from '../../utils/moduleStages.js';
 import { playTtsAudio, stopAllAudio, unlockMobileAudio } from '../../utils/audioPreloadService.js';
 import SstScene, { viewRatio } from './SstScene.jsx';
-import { renderClue, applySet } from './scenes.js';
+import { renderClue, applySet, loadKit, kitOfItems, activeKitId } from './kits.js';
 import {
   parseIJ, isSstCard, isBoardQuestion, segmentOf, routeForCard, cardText, speakable, readingMs,
 } from './sstLesson.js';
@@ -18,12 +18,12 @@ import { getCharacterImage } from '../../utils/characterImages.js';
 // boards whose drawing changes line by line (touch, button, slider), quick questions, clues with the
 // clue bag, and the Yaad Hai? recap pages. Questions, the break and Well done use the usual pages.
 
-const NAME_COLOUR = { babloo: '#2463DC', myra: '#7A2EC0', hoshi: '#0F7CA8', 'arpit sir': '#A8481A' };
+const NAME_COLOUR = { babloo: '#2463DC', myra: '#7A2EC0', hoshi: '#0F7CA8', 'arpit sir': '#A8481A', ruhaan: '#0E7A3A', aaji: '#A63C6A', gargi: '#0E7A6B', 'shinde kaka': '#7A4A10', raghu: '#39425E', 'somi tai': '#B3261E', gauri: '#A63C6A', 'chhata chacha': '#8C2A1E', 'sarpanch ji': '#1C6B3A', 'secretary ji': '#2B5580', 'patwari ji': '#7A4A12', sonu: '#8A5A00', "sonu's baba": '#4A5A2A', 'zila president': '#9A3412', "gauri's dadi": '#6E3AA0', 'dolly aunty': '#A63C6A', 'iqbal uncle': '#2F6B3F', 'shabana ji': '#0E6B72', 'lata ji': '#8A4B00', 'nani': '#9C3D10', 'mausaji': '#5A4A00', 'kamla ji': '#1F6B3A', 'karthik': '#1C4E9C', 'anita': '#7A2E8A', 'sameer': '#23693A', 'anu': '#B23A6F', 'kabir': '#8A5200', 'geeta aunty': '#2F5597', 'dadaji': '#8A4B16', "anu's maa": '#A3266B', 'rohan': '#3E7A1F', 'kavya': '#13706F', 'chachi': '#2F7A3A', 'chacha': '#9C5200', 'sahil': '#3B6E22', 'farmer': '#8A5A00', 'rajesh uncle': '#1F5F99', 'harpreet ji': '#A8481A', 'nanu': '#7A4A00', 'kanji kaka': '#B4500B', 'rafiq chacha': '#1F5FB0', 'rosy aunty': '#B3265A', 'murugan uncle': '#3F6B1E', 'farida didi': '#8A5A00', 'jasuben': '#1B6B3A', 'gopal bhai': '#14706A', deepa: '#A3245C', dadi: '#5E3B1E', 'salma chachi': '#0B6B5E', rukma: '#B0331C', amma: '#A3261B', 'tc uncle': '#26314F', montu: '#5E3B1E' };
 const LINK_COLOUR = { BECAUSE: '#2463DC', SO: '#E8552D', BUT: '#6E3AA0', AND: '#0E4B5A', START: '#0E4B5A' };
 const nameColour = (s) => NAME_COLOUR[String(s || '').trim().toLowerCase()] || '#14213D';
 // Look and sizes follow the SS V2 developer pack (prototype and theme.css)
 const FONT = 'Fredoka, "Baloo 2", "Trebuchet MS", sans-serif';
-const face = (s) => getCharacterImage(isNarrator(s) ? 'hoshi' : s, 'hoshi');
+const face = (s) => getCharacterImage(isNarrator(s) ? 'hoshi' : s, 'hoshi', activeKitId());
 const mmss = (sec) => { const t = Math.max(0, Math.floor(sec || 0)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const ty = (it) => String(it?.type || '').toLowerCase();
 const isNarrator = (s) => !s || /^narrat/i.test(String(s).trim());
@@ -99,7 +99,17 @@ export default function SstLessonScreen() {
     leaveTo(j);
   }, [it, list, pos, leaveTo]);
 
-  if (loading) return <SimpleLoading text="Loading lesson..." />;
+  // This lesson's drawing kit (each chapter can have its own)
+  const kitId = useMemo(() => kitOfItems(list), [list]);
+  const [kitReady, setKitReady] = useState('');
+  useEffect(() => {
+    if (!list.length) return undefined;
+    let live = true;
+    loadKit(kitId).catch(() => loadKit('')).finally(() => { if (live) setKitReady(kitId || 'base'); });
+    return () => { live = false; };
+  }, [kitId, list.length]);
+
+  if (loading || (list.length && kitReady !== (kitId || 'base'))) return <SimpleLoading text="Loading lesson..." />;
   if (error || !list.length) return <SimpleLoading text="Could not load this lesson." />;
   if (!it) return <LeaveNow go={() => leaveTo(list.length)} />;
   if (ty(it) === 'answer-part') return <SimpleLoading text="" />;

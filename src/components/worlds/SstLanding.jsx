@@ -6,6 +6,9 @@ import { setLastWorld, getLastLesson } from '../../utils/world.js';
 import { contentClass } from '../../utils/classLevel.js';
 import { useAccess } from '../../context/AccessContext.jsx';
 import PaywallModal from '../features/Subscription/PaywallModal.jsx';
+import TrialBanner from '../features/Subscription/TrialBanner.jsx';
+import { useHomeArt } from '../../hooks/useHomeArt.js';
+import { BUILT_IN } from './homeArtBuiltIn.js';
 
 // "Class 6" / "6" -> "6"; class 1-5 students see class 6 content.
 const classNumber = (v) => String(contentClass(String(v ?? '').trim()) ?? '').replace(/\D/g, '');
@@ -43,6 +46,10 @@ export default function SstLanding({ isMobile = true }) {
   const myClass = classNumber(user?.classLevel || '');
   const { access, refresh } = useAccess();
   const [buying, setBuying] = useState(false);
+  const homeArt = useHomeArt();
+  // The SST picture (the Home card's; Admin → Home Pictures can replace it), the drawing if it fails to load
+  const heroSrc = homeArt?.sst || BUILT_IN.sst;
+  const [heroBroken, setHeroBroken] = useState(false);
   const sst = access?.sst || null;
   // Bought (admins and a switched-off paywall see everything open, but have not bought it)
   const passEnd = sst?.passExpiresAt && new Date(sst.passExpiresAt) > new Date() ? new Date(sst.passExpiresAt) : null;
@@ -73,7 +80,12 @@ export default function SstLanding({ isMobile = true }) {
 
         {/* Hero */}
         <div className={`relative mt-2 overflow-hidden rounded-[20px] ring-[3px] ring-[#2E1F0A] shadow-[0_18px_40px_-14px_rgba(14,75,90,0.55)] ${isMobile ? 'aspect-[1.586/1]' : 'aspect-[2.6/1]'}`}>
-          <SstHeroArt className="absolute inset-0 w-full h-full" />
+          {heroSrc && !heroBroken ? (
+            <>
+              <img src={heroSrc} alt="" onError={() => setHeroBroken(true)} className="absolute inset-0 w-full h-full object-cover" data-sst-hero-img />
+              <span className="absolute inset-0" aria-hidden="true" style={{ background: 'linear-gradient(160deg, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0) 46%), linear-gradient(to top, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0) 32%)' }} />
+            </>
+          ) : <SstHeroArt className="absolute inset-0 w-full h-full" />}
           <div className={`absolute text-white ${isMobile ? 'left-5 top-4 max-w-[58%]' : 'left-8 top-7 max-w-[50%]'}`}>
             <p className={`${isMobile ? 'text-[10.5px]' : 'text-[12px]'} font-bold uppercase tracking-[0.22em] text-white`} style={{ textShadow: SHADOW }}>SST world</p>
             <h1 className={`mt-1 ${isMobile ? 'text-[25px]' : 'text-[38px]'} font-black uppercase leading-[0.95] tracking-[0.02em]`} style={{ textShadow: SHADOW, fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>Social<br />Science</h1>
@@ -91,7 +103,11 @@ export default function SstLanding({ isMobile = true }) {
         </div>
 
         {/* SST Pass: the first lessons are free, one pass opens every SST chapter */}
-        {showPass && chapters.length > 0 && (
+        {/* SST free trial or SST Pass: the same countdown card as Science (Admin → Payments → SST world) */}
+        {chapters.length > 0 && (!sst || sst.trialState !== 'off' || passEnd || isAdmin) && (
+          <div className="mt-4"><TrialBanner world="sst" /></div>
+        )}
+        {showPass && chapters.length > 0 && sst?.trialState === 'off' && (
           passEnd ? (
             <div data-sst-pass="active" className="mt-4 flex items-center gap-3 rounded-[18px] bg-[#E9FBEF] px-4 py-3 ring-2 ring-[#2DBE5C]">
               <span className="w-10 h-10 shrink-0 rounded-full bg-[#2DBE5C] text-white flex items-center justify-center text-[20px] font-black" aria-hidden="true">✓</span>

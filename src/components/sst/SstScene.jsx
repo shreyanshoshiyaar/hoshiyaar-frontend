@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { renderScene, STEP_KEYS, SC } from './scenes.js';
+import { renderScene, stepKeys, hasScene } from './kits.js';
 
 // One live drawing from the drawing kit. It redraws about 15 times a second so water and clouds move,
 // and slides numbers from the old state to the new one over durationMs (STEP_KEYS and nested keys jump).
@@ -15,7 +15,7 @@ const mix = (from, to, u) => {
   for (const k of Object.keys(to)) {
     const a = from?.[k];
     const b = to[k];
-    if (typeof a === 'number' && typeof b === 'number' && !STEP_KEYS.includes(k)) out[k] = a + (b - a) * u;
+    if (typeof a === 'number' && typeof b === 'number' && !stepKeys().includes(k)) out[k] = a + (b - a) * u;
   }
   return out;
 };
@@ -27,7 +27,7 @@ export default function SstScene({ scene, state, view, cast, durationMs = 700, f
   const t0 = useRef(performance.now());
   const failed = useRef(false);
 
-  const ok = !!(scene && SC[scene]);
+  const ok = hasScene(scene);
 
   useEffect(() => {
     const to = state || {};

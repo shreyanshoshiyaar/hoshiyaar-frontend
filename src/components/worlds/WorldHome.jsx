@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { useExamMode } from '../../hooks/useExamMode.js';
 import { useWorlds } from '../../hooks/useWorlds.js';
 import { SstHeroArt } from './SstLanding.jsx';
+import { BUILT_IN } from './homeArtBuiltIn.js';
 
 // Home with two big world cards (Science, Gita) on an illustrated page background, per the client's design.
 // The three pictures (page background, Science card, Gita card) come from the "home_art" setting, so they can be
@@ -56,15 +57,6 @@ const FALLBACK = {
     img: 'inset-0 w-full h-full object-cover',
     scrim: 'linear-gradient(160deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 45%), linear-gradient(to top, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 30%)',
   },
-};
-// The client's pictures built into the app (the home_art setting can replace each one):
-// the wide SST card, and the tall 4:5 pictures the phone's 2 x 2 grid uses for every box
-const BUILT_IN = {
-  sst: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588868/img-to-link/lx9gjzndgke2nukgb74m.webp',
-  scienceMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588861/img-to-link/bfznhj5pytdfaagyv172.webp',
-  sstMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588864/img-to-link/uqlsguit6hk4upevfno4.webp',
-  gitaMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588866/img-to-link/m1auihujzhrnyunzeltp.webp',
-  examMobile: 'https://res.cloudinary.com/fpifkjbq/image/upload/v1797588867/img-to-link/gvsozpnpbxy2ajhantxw.webp',
 };
 // With the client's full-card art: a soft shade behind the title (top left) and the button row (bottom)
 const ART_SCRIM = 'linear-gradient(160deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0) 42%), linear-gradient(to top, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0) 30%)';
@@ -228,6 +220,21 @@ const scienceStatus = (access, now) => {
   return { icon: 'clock', text: `Free trial: ${formatTrialLeft(ms)} left`, tone: ms < 6 * 3600e3 ? 'warn' : '' };
 };
 
+// SST: its own free trial, counted like Science's (or the SST Pass)
+const sstStatus = (access, now) => {
+  const sx = access?.sst;
+  if (!access || !sx || access.state === 'open') return { text: 'Social Science' };
+  if (sx.passExpiresAt && new Date(sx.passExpiresAt) > new Date(now)) return { icon: 'star', text: 'SST Pass' };
+  if (sx.hasPass) return { text: 'Social Science' };
+  if (sx.trialState === 'trial_ended') return { icon: 'lock', text: 'Free trial over', tone: 'warn' };
+  if (sx.trialState === 'trial_active' && sx.trialEndsAt) {
+    const ms = Math.max(0, new Date(sx.trialEndsAt).getTime() - now);
+    return { icon: 'clock', text: `Free trial: ${formatTrialLeft(ms)} left`, tone: ms < 6 * 3600e3 ? 'warn' : '' };
+  }
+  if (sx.trialState === 'trial_not_started') return { icon: 'clock', text: `${Number(sx.trialHours) || 48}h free trial` };
+  return { text: 'Social Science' };
+};
+
 // Gita: free lessons left (no timer)
 const gitaStatus = (gita) => {
   if (!gita) return { text: 'Start free' };
@@ -287,7 +294,7 @@ export default function WorldHome({
       artSmall={art.sstMobile || BUILT_IN.sstMobile}
       title="SST"
       line="Maps, mountains and the world around you"
-      status={{ text: 'Social Science' }}
+      status={sstStatus(access, now)}
       cta={lastWorld === 'sst' ? 'Continue' : 'Start'}
       onClick={onSst}
     />
