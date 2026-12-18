@@ -1,9 +1,9 @@
-// The app's two worlds: Science (class-wise chapters) and Gita (one for every class).
+// The app's worlds: Science (class-wise chapters), Gita (one for every class) and SST (Social Science, class-wise).
 // The world a learner opened last is shown first on Home. Kept on the phone for an instant answer and saved
 // to the account, so a new phone starts from it too. Keys are per account (siblings can share a phone).
 import authService from '../services/authService.js';
 
-export const WORLDS = ['science', 'gita'];
+export const WORLDS = ['science', 'gita', 'sst'];
 const keyOf = (name, user) => `${name}_${user?._id || 'anon'}`;
 
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
@@ -26,6 +26,9 @@ export const setLastWorld = (world, user) => {
 // The Gita chapter last opened: lessons exit to a bare /learn, which reopens it while Gita is the last world
 export const getLastGitaChapter = (user) => read(keyOf('hy_last_gita_chapter', user)) || '';
 export const setLastGitaChapter = (chapterId, user) => { if (chapterId) write(keyOf('hy_last_gita_chapter', user), String(chapterId)); };
+// The SST chapter last opened (same idea as Gita)
+export const getLastSstChapter = (user) => read(keyOf('hy_last_sst_chapter', user)) || '';
+export const setLastSstChapter = (chapterId, user) => { if (chapterId) write(keyOf('hy_last_sst_chapter', user), String(chapterId)); };
 
 // The lesson a learner opened last (either world), for Home's "Continue" strip
 export const getLastLesson = (user) => {

@@ -3,7 +3,7 @@ import { trialTerms } from '../../../context/AccessContext.jsx';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useAccess } from '../../../context/AccessContext.jsx';
 import paymentService from '../../../services/paymentService.js';
-import { usesPlayBilling, playBillingAvailable, getPassOffers, pickPassOffer, buyPassWithPlay, PLAY_STORE_URL, PASS_PRODUCT_ID, GITA_PRODUCT_ID } from '../../../services/billingService.js';
+import { usesPlayBilling, playBillingAvailable, getPassOffers, pickPassOffer, buyPassWithPlay, PLAY_STORE_URL, PASS_PRODUCT_ID, GITA_PRODUCT_ID, SST_PRODUCT_ID } from '../../../services/billingService.js';
 import { isUserAdmin } from '../../../utils/adminCheck.js';
 import GuestVerifyModal from '../../forms/GuestVerifyModal.jsx';
 import { vibrateSuccess } from '../../../utils/vibrationService.js';
@@ -18,6 +18,7 @@ const useRedirectCheckout = () => /Android|iPhone|iPad|iPod|Mobile/i.test(naviga
 
 const PASS_PLAN_CODE = 'pass_6m';
 const GITA_PLAN_CODE = 'gita_chapter';
+const SST_PLAN_CODE = 'sst_pass_6m';
 
 // What differs between the two worlds' passes; the checkout itself is the same
 const WORLD = {
@@ -36,6 +37,14 @@ const WORLD = {
     cta: 'Unlock chapter for', rzp: 'Gita chapter',
     bg: 'from-[#431407] via-[#7C2D12] to-[#9A3412]', text: 'text-orange-100', textDim: 'text-orange-100/80', textSoft: 'text-orange-50',
   },
+  // SST: one pass opens every Social Science chapter for 6 months, separate from Science Pro
+  sst: {
+    planCode: SST_PLAN_CODE, productId: SST_PRODUCT_ID, label: 'SST Pass', passName: '6-Month SST Pass',
+    headline: 'Unlock every SST lesson', sub: 'Ask a parent to unlock every Social Science lesson for 6 months.',
+    perks: ['Every SST chapter and lesson', 'Story, board, recap and long answers', 'No auto-renewal, ever'],
+    cta: 'Unlock SST for', rzp: '6-Month SST Pass',
+    bg: 'from-[#06303A] via-[#0E4B5A] to-[#13697D]', text: 'text-cyan-100', textDim: 'text-cyan-100/80', textSoft: 'text-cyan-50',
+  },
 };
 
 // One paywall for the whole app: a 6-month pass, ₹99 against ₹599. world='gita' sells one Gita chapter
@@ -44,7 +53,10 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
   const { user } = useAuth();
   const { access, refresh, testView, setTestView } = useAccess();
   const gita = world === 'gita';
-  const W = WORLD[gita ? 'gita' : 'science'];
+  const sst = world === 'sst';
+  const W = WORLD[gita ? 'gita' : sst ? 'sst' : 'science'];
+  // SST: whether this account has BOUGHT the SST Pass (admins see every lesson open, so hasPass alone is not a payment)
+  const sstBoughtIn = (a) => Boolean(a?.sst?.passExpiresAt && new Date(a.sst.passExpiresAt) > new Date());
   // Gita: whether this account has BOUGHT this chapter. Not "is it open": for admins (and with the paywall off)
   // every chapter is open, and closing the checkout must not read as a payment
   const chapterBoughtIn = (a) => Boolean(chapterId && (a?.gita?.ownedChapters || []).includes(String(chapterId)));
@@ -73,6 +85,8 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
     if (!isOpen) return;
     const known = gita
       ? (access?.gita?.price ? { amount: access.gita.price, discountedFrom: access.gita.originalPrice } : null)
+      : sst
+      ? (access?.sst?.price ? { amount: access.sst.price, discountedFrom: access.sst.originalPrice } : null)
       : (access?.plan?.amount ? { amount: access.plan.amount, discountedFrom: access.plan.discountedFrom } : null);
     if (known) {
       setPlan(prev => ({ ...prev, amount: known.amount, discountedFrom: known.discountedFrom || prev.discountedFrom }));
@@ -83,7 +97,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
       setMockMode(Boolean(cfg?.mockMode));
     }).catch(() => {});
     if (playBilling) getPassOffers(W.productId).then(setPlayOffers);
-  }, [isOpen, playBilling, gita, access?.plan?.amount, access?.plan?.discountedFrom, access?.gita?.price]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isOpen, playBilling, gita, sst, access?.plan?.amount, access?.plan?.discountedFrom, access?.gita?.price, access?.sst?.price]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen) return null;
 
@@ -116,13 +130,13 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
     for (let i = 0; i < attempts; i++) {
       if (i > 0) await new Promise(r => setTimeout(r, 4000));
       const next = await refresh({ reconcile: true });
-      if (gita ? chapterBoughtIn(next) : next?.state === 'pass') {
+      if (gita ? chapterBoughtIn(next) : sst ? sstBoughtIn(next) : next?.state === 'pass') {
         setInfoMsg('');
         await finishSuccess();
         return true;
       }
     }
-    if (!quiet) setInfoMsg(`If you completed the payment, ${gita ? 'the chapter' : 'your pass'} will unlock within a few minutes. You can close this window.`);
+    if (!quiet) setInfoMsg(`If you completed the payment, ${gita ? 'the chapter' : sst ? 'your SST Pass' : 'your pass'} will unlock within a few minutes. You can close this window.`);
     setLoading(false);
     return false;
   };
@@ -169,7 +183,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
       description: gita && chapterTitle ? `Gita: ${chapterTitle}`.slice(0, 250) : W.rzp,
       order_id: orderData.order_id || orderData.orderId,
       prefill: { name: user?.name || '', contact: user?.phone || '', email: user?.email || '' },
-      theme: { color: gita ? '#EA580C' : '#2563EB' },
+      theme: { color: gita ? '#EA580C' : sst ? '#0E4B5A' : '#2563EB' },
       ...(useRedirectCheckout() ? {
         redirect: true,
         callback_url: `${getApiBase()}/api/payments/razorpay/callback?site=${encodeURIComponent(window.location.origin)}&return=${encodeURIComponent(window.location.pathname + window.location.search)}`
@@ -206,8 +220,8 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
     setErrorMsg('');
     setInfoMsg('');
     // One pass at a time (the server refuses a second Razorpay order too); a Gita chapter once
-    if (gita ? chapterBoughtIn(access) : (access?.hasPass && !testView)) {
-      setInfoMsg(gita ? 'This chapter is already unlocked for you.' : 'Your Pro pass is already active. You can buy a new one after it ends.');
+    if (gita ? chapterBoughtIn(access) : sst ? sstBoughtIn(access) : (access?.hasPass && !testView)) {
+      setInfoMsg(gita ? 'This chapter is already unlocked for you.' : sst ? 'Your SST Pass is already active. You can buy a new one after it ends.' : 'Your Pro pass is already active. You can buy a new one after it ends.');
       return;
     }
     if (gita && !chapterId) { setErrorMsg('Choose the chapter to unlock first.'); return; }
@@ -236,7 +250,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
 
   const terms = trialTerms(access);
   const gitaLine = gita && chapterTitle ? chapterTitle : '';
-  const headline = gita ? W.headline : access?.trialEndReason === 'time'
+  const headline = (gita || sst) ? W.headline : access?.trialEndReason === 'time'
     ? `Your ${terms.hours}-hour free trial has ended`
     : access?.trialEndReason === 'lessons'
       ? `You've played all ${terms.lessons} free lessons`
@@ -280,7 +294,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
             <h2 className="mt-1 text-[22px] font-black text-white leading-snug px-3">{headline}</h2>
             {gitaLine && <p className="mt-1 text-[15px] font-black text-[#FDE68A] px-3">{gitaLine}</p>}
             <p className={`mt-1.5 text-[15px] font-semibold ${W.text}`}>{W.sub}</p>
-            {!gita && access?.locked && (
+            {(sst || (!gita && access?.locked)) && (
               <p className={`mt-1 text-[13px] font-semibold ${W.textDim}`}>Lessons you've already played stay open.</p>
             )}
           </div>

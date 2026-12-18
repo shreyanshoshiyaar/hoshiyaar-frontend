@@ -458,6 +458,7 @@ export default function HomeProgressCards({
         access={access}
         onScience={() => { setLastWorld('science', user); navigate('/science'); }}
         onGita={() => { setLastWorld('gita', user); navigate('/gita'); }}
+        onSst={() => { setLastWorld('sst', user); navigate('/sst'); }}
         onShare={handleShareWhatsApp}
       />
     );

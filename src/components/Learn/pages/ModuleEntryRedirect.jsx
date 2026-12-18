@@ -45,6 +45,8 @@ export default function ModuleEntryRedirect() {
   // A Gita lesson after the free ones: its chapter must be bought (not the Science trial or pass)
   const [gitaPro, setGitaPro] = useState(false);
   const [gitaChapterId, setGitaChapterId] = useState('');
+  // An SST lesson after the free ones: the SST Pass (not the Science trial or pass)
+  const [sstPro, setSstPro] = useState(false);
   const [accessAttempt, setAccessAttempt] = useState(0);
   const { access, setAccess } = useAccess();
   // Fetched at the same time as the access check (the server refuses the content of a closed lesson anyway),
@@ -82,6 +84,7 @@ export default function ModuleEntryRedirect() {
         setProOnly(res?.hasAccess === false && (res?.proOnly === true || res?.reason === 'pro_only'));
         setGitaPro(res?.hasAccess === false && (res?.gitaPro === true || res?.reason === 'gita_pro'));
         setGitaChapterId(String(res?.gitaChapterId || ''));
+        setSstPro(res?.hasAccess === false && (res?.sstPro === true || res?.reason === 'sst_pro'));
         setShowPaywall(res?.hasAccess === false);
       } catch (err) {
         // Network trouble: carry on; the lesson content endpoint still enforces access
@@ -272,6 +275,21 @@ export default function ModuleEntryRedirect() {
         >
           Back to the Gita
         </button>
+      </div>
+    );
+  }
+
+  if (showPaywall && sstPro) {
+    const chapterIdParam = new URLSearchParams(window.location.search).get('chapterId');
+    const backTo = chapterIdParam ? `/learn?chapterId=${encodeURIComponent(chapterIdParam)}&world=sst` : '/sst';
+    return (
+      <div className="fixed inset-0 bg-[#DDF0F5]">
+        <PaywallModal
+          isOpen={true}
+          world="sst"
+          onClose={() => navigate(backTo, { replace: true })}
+          onSuccess={() => { setShowPaywall(false); setSstPro(false); setAccessAttempt((n) => n + 1); }}
+        />
       </div>
     );
   }

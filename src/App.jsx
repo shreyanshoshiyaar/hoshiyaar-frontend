@@ -42,6 +42,8 @@ const RearrangePage = lazy(() => import('./components/Learn/quiz/RearrangePage.j
 const DescriptivePage = lazy(() => import('./components/Learn/quiz/DescriptivePage.jsx'));
 const StoryMode = lazy(() => import('./components/Learn/story/StoryMode.jsx'));
 const BlackboardMode = lazy(() => import('./components/Learn/blackboard/BlackboardMode.jsx'));
+const SstLessonScreen = lazy(() => import('./components/sst/SstLessonScreen.jsx'));
+import SstGate from './components/sst/SstGate.jsx';
 const EngagementPage = lazy(() => import('./components/Learn/pages/EngagementPage.jsx'));
 const PracticeTransitionPage = lazy(() => import('./components/Learn/pages/PracticeTransitionPage.jsx'));
 const HotZoneTransitionPage = lazy(() => import('./components/Learn/pages/HotZoneTransitionPage.jsx'));
@@ -78,6 +80,7 @@ function StreakPopup() {
 }
 const SubscriptionPage = lazy(() => import('./components/features/Subscription/SubscriptionPage.jsx'));
 const GitaProPage = lazy(() => import('./components/worlds/GitaProPage.jsx'));
+const SstProPage = lazy(() => import('./components/worlds/SstProPage.jsx'));
 const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboard.jsx'));
 const ClassroomDetail = lazy(() => import('./components/teacher/ClassroomDetail.jsx'));
 
@@ -148,12 +151,12 @@ const NavigationController = () => {
           
           const currentSearch = new URLSearchParams(locationRef.current.search || '');
           // A Gita chapter's map: back to the Gita landing (not out of the app)
-          if (currentPath === '/learn' && currentSearch.get('world') === 'gita') {
-            navigate('/gita', { replace: true });
+          if (currentPath === '/learn' && ['gita', 'sst'].includes(currentSearch.get('world'))) {
+            navigate(`/${currentSearch.get('world')}`, { replace: true });
             return;
           }
           // A world's page (the Learn tab): back to Home, where the worlds are picked
-          if (currentPath === '/science' || currentPath === '/gita') {
+          if (currentPath === '/science' || currentPath === '/gita' || currentPath === '/sst') {
             navigate('/home', { replace: true });
             return;
           }
@@ -187,7 +190,7 @@ const NavigationController = () => {
                 // Back to the lesson's own chapter map (a Gita lesson to the Gita map)
                 const keep = new URLSearchParams();
                 if (currentSearch.get('chapterId')) keep.set('chapterId', currentSearch.get('chapterId'));
-                if (currentSearch.get('world') === 'gita') keep.set('world', 'gita');
+                if (['gita', 'sst'].includes(currentSearch.get('world'))) keep.set('world', currentSearch.get('world'));
                 const q = keep.toString();
                 navigate(`/learn${q ? '?' + q : ''}`, { replace: true });
               }
@@ -467,6 +470,14 @@ function App() {
                   } 
                 />
                 <Route 
+                  path="/sst" 
+                  element={
+                    <ProtectedRoute>
+                      <Learn />
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
                   path="/plans" 
                   element={
                     <ProtectedRoute>
@@ -549,6 +560,17 @@ function App() {
                     </ProtectedRoute>
                   } 
                 />
+                {/* SST Pass: the Social Science world's own pass */}
+                <Route 
+                  path="/sst-pro" 
+                  element={
+                    <ProtectedRoute>
+                      <ErrorBoundary>
+                        <SstProPage />
+                      </ErrorBoundary>
+                    </ProtectedRoute>
+                  } 
+                />
                 {/* Gita Pro: the Gita world's own pass */}
                 <Route 
                   path="/gita-pro" 
@@ -588,7 +610,17 @@ function App() {
                   path="/learn/module/:moduleNumber/concept/:index" 
                   element={
                     <ProtectedRoute>
+                      <SstGate>
                       <ConceptPage />
+                      </SstGate>
+                    </ProtectedRoute>
+                  } 
+                />
+                <Route 
+                  path="/learn/module/:moduleNumber/sst/:index" 
+                  element={
+                    <ProtectedRoute>
+                      <SstLessonScreen />
                     </ProtectedRoute>
                   } 
                 />
@@ -612,7 +644,9 @@ function App() {
                   path="/learn/module/:moduleNumber/story" 
                   element={
                     <ProtectedRoute>
+                      <SstGate>
                       <StoryMode />
+                      </SstGate>
                     </ProtectedRoute>
                   } 
                 />
@@ -620,7 +654,9 @@ function App() {
                   path="/learn/module/:moduleNumber/story/:index" 
                   element={
                     <ProtectedRoute>
+                      <SstGate>
                       <StoryMode />
+                      </SstGate>
                     </ProtectedRoute>
                   } 
                 />
@@ -638,9 +674,11 @@ function App() {
                   path="/learn/module/:moduleNumber/blackboard" 
                   element={
                     <ProtectedRoute>
+                      <SstGate>
                       <ErrorBoundary>
                         <BlackboardMode />
                       </ErrorBoundary>
+                      </SstGate>
                     </ProtectedRoute>
                   } 
                 />
@@ -648,9 +686,11 @@ function App() {
                   path="/learn/module/:moduleNumber/blackboard/:index" 
                   element={
                     <ProtectedRoute>
+                      <SstGate>
                       <ErrorBoundary>
                         <BlackboardMode />
                       </ErrorBoundary>
+                      </SstGate>
                     </ProtectedRoute>
                   } 
                 />
@@ -676,7 +716,9 @@ function App() {
                   path="/learn/module/:moduleNumber/mcq/:index" 
                   element={
                     <ProtectedRoute>
+                      <SstGate>
                       <McqPage />
+                      </SstGate>
                     </ProtectedRoute>
                   } 
                 />
@@ -700,7 +742,9 @@ function App() {
                   path="/learn/module/:moduleNumber/descriptive/:index" 
                   element={
                     <ProtectedRoute>
+                      <SstGate>
                       <DescriptivePage />
+                      </SstGate>
                     </ProtectedRoute>
                   } 
                 />

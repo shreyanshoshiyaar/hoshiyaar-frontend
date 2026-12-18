@@ -8,6 +8,9 @@ import StatusIcon from './StatusIcon.jsx';
 import { gitaFreeTotal, gitaFreeLeft } from './GitaOffer.jsx';
 import { useNavigate } from 'react-router-dom';
 import { useExamMode } from '../../hooks/useExamMode.js';
+import { useWorlds } from '../../hooks/useWorlds.js';
+import { SstHeroArt } from './SstLanding.jsx';
+import { BUILT_IN } from './homeArtBuiltIn.js';
 
 // Home with two big world cards (Science, Gita) on an illustrated page background, per the client's design.
 // The three pictures (page background, Science card, Gita card) come from the "home_art" setting, so they can be
@@ -41,6 +44,12 @@ const FALLBACK = {
     img: 'right-0 top-0 h-full w-[62%] object-cover object-center',
     scrim: 'linear-gradient(to right, #3A0F04 0%, #3A0F04 36%, rgba(58,15,4,0.55) 48%, rgba(58,15,4,0) 64%), linear-gradient(to top, rgba(28,8,2,0.75) 0%, rgba(28,8,2,0.25) 30%, rgba(28,8,2,0) 50%)',
   },
+  // SST (Social Science): drawn in the app (sky, mountains, green land) until the client's art is set
+  sst: {
+    bg: 'linear-gradient(180deg, #58B4F0 0%, #D3EEFB 100%)',
+    Art: SstHeroArt,
+    scrim: 'linear-gradient(160deg, rgba(14,75,90,0.55) 0%, rgba(14,75,90,0) 45%), linear-gradient(to top, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 30%)',
+  },
   // Exam mode: the client's picture (a child answering, parent with the report); "exam" in home_art replaces it
   exam: {
     bg: 'linear-gradient(135deg, #3B7BFB 0%, #1550D8 55%, #0A3DAA 100%)',
@@ -64,7 +73,53 @@ const BookIcon = () => (
   </svg>
 );
 
-const Door = ({ world, art, title, tag = 'World', line, sub, cta, status, badge, onClick }) => {
+// Phone: four small boxes in a 2 x 2 grid, so every world fits on one screen without scrolling
+// small === 'row': the same tall box on a wide screen (four boxes in one row), with larger text
+const SmallDoor = ({ world, art: wideArt, artSmall, title, tag = 'World', cta, status, badge, onClick, small }) => {
+  const big = small === 'row';
+  const f = FALLBACK[world];
+  const art = artSmall || wideArt;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-door={world}
+      className={`group relative w-full aspect-[4/5] ${big ? 'rounded-[24px] hover:-translate-y-1' : '[@media(max-height:720px)]:aspect-square rounded-[20px]'} overflow-hidden text-left text-white cursor-pointer transition-transform duration-300 ease-out active:scale-[0.97] ring-2 ring-white/80 shadow-[0_10px_22px_-10px_rgba(15,27,61,0.45)]`}
+      style={{ background: f.bg }}
+    >
+      {art
+        ? <img src={art} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full object-cover" decoding="async" />
+        : f.Art ? <f.Art className="pointer-events-none absolute inset-0 w-full h-full" />
+        : <img src={f.src} alt="" aria-hidden="true" className={`pointer-events-none absolute ${f.img} max-w-none`} decoding="async" />}
+      <span className="pointer-events-none absolute inset-0" style={{ background: art ? ART_SCRIM : f.scrim }} aria-hidden="true" />
+      {badge && <span className={`absolute ${big ? 'right-3 top-3 px-2 py-1 text-[12px]' : 'right-2 top-2 px-1.5 py-0.5 text-[10px]'} rounded-md bg-[#FFD84D] font-black text-[#3D2A00] shadow-[0_2px_6px_rgba(0,0,0,0.2)]`}>{badge}</span>}
+      <div className={`absolute ${big ? 'left-5 top-4' : 'left-3 top-2.5'}`} style={{ textShadow: TEXT_SHADOW }}>
+        <p className={`${big ? 'text-[40px]' : 'text-[24px]'} font-black uppercase leading-[0.95] tracking-[0.02em]`} style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>{title}</p>
+        <span className={`mt-0.5 block ${big ? 'text-[12px]' : 'text-[9.5px]'} font-bold uppercase tracking-[0.3em]`} aria-hidden="true">{tag}</span>
+      </div>
+      <div className={`absolute ${big ? 'left-2.5 right-2.5 bottom-2.5 p-2.5 rounded-[16px]' : 'left-1.5 right-1.5 bottom-1.5 p-1.5 rounded-[14px]'} bg-[#0B1023]/50 backdrop-blur-md ring-1 ring-white/15 shadow-[0_6px_18px_rgba(0,0,0,0.25)]`}>
+        {status?.text && (
+          status.tone === 'warn' ? (
+            <span className="mb-1 flex max-w-full items-center gap-1 rounded-full bg-[#FDE68A] px-1.5 py-0.5 text-[10px] font-bold text-[#78350F]">
+              {status.icon && <StatusIcon name={status.icon} className="w-[10px] h-[10px]" />}<span className="truncate">{status.text}</span>
+            </span>
+          ) : (
+            <span className={`mb-1 flex items-center gap-1 px-0.5 ${big ? 'text-[14px]' : 'text-[11px]'} font-bold text-white`}>
+              {status.icon && <StatusIcon name={status.icon} className="w-[11px] h-[11px]" />}<span className="truncate">{status.text}</span>
+            </span>
+          )
+        )}
+        <span className={`flex w-full items-center justify-between gap-1 rounded-[11px] bg-white ${big ? 'pl-3.5 pr-1.5 py-1.5 text-[16px]' : 'pl-2.5 pr-1 py-1 text-[13px]'} font-bold text-[#1E1B4B] shadow-[0_2px_8px_rgba(0,0,0,0.2)]`}>
+          <span className="truncate">{cta}</span> <PlayIcon />
+        </span>
+      </div>
+    </button>
+  );
+};
+
+const Door = (props) => {
+  if (props.small) return <SmallDoor {...props} />;
+  const { world, art, title, tag = 'World', line, sub, cta, status, badge, onClick } = props;
   const f = FALLBACK[world];
   return (
     <button
@@ -75,6 +130,7 @@ const Door = ({ world, art, title, tag = 'World', line, sub, cta, status, badge,
     >
       {art
         ? <img src={art} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" decoding="async" />
+        : f.Art ? <f.Art className="pointer-events-none absolute inset-0 w-full h-full" />
         : <img src={f.src} alt="" aria-hidden="true" className={`pointer-events-none absolute ${f.img} max-w-none`} decoding="async" />}
       <span className="pointer-events-none absolute inset-0" style={{ background: art ? ART_SCRIM : f.scrim }} aria-hidden="true" />
 
@@ -114,10 +170,12 @@ const Door = ({ world, art, title, tag = 'World', line, sub, cta, status, badge,
 // Exam mode: its own card under the two worlds (not part of Science), drawn like them. Shows the last exam once
 // there is one.
 const chapterShort = (t) => String(t || '').replace(/^Chapter\s*\d+\s*[:.\-]\s*/i, '').trim() || String(t || '');
-const ExamCard = ({ art, last, onClick }) => (
+const ExamCard = ({ art, artSmall, last, onClick, small }) => (
   <Door
+    small={small}
     world="exam"
     art={art}
+    artSmall={artSmall}
     title="Exam"
     tag="Mode"
     badge="NEW"
@@ -162,6 +220,21 @@ const scienceStatus = (access, now) => {
   return { icon: 'clock', text: `Free trial: ${formatTrialLeft(ms)} left`, tone: ms < 6 * 3600e3 ? 'warn' : '' };
 };
 
+// SST: its own free trial, counted like Science's (or the SST Pass)
+const sstStatus = (access, now) => {
+  const sx = access?.sst;
+  if (!access || !sx || access.state === 'open') return { text: 'Social Science' };
+  if (sx.passExpiresAt && new Date(sx.passExpiresAt) > new Date(now)) return { icon: 'star', text: 'SST Pass' };
+  if (sx.hasPass) return { text: 'Social Science' };
+  if (sx.trialState === 'trial_ended') return { icon: 'lock', text: 'Free trial over', tone: 'warn' };
+  if (sx.trialState === 'trial_active' && sx.trialEndsAt) {
+    const ms = Math.max(0, new Date(sx.trialEndsAt).getTime() - now);
+    return { icon: 'clock', text: `Free trial: ${formatTrialLeft(ms)} left`, tone: ms < 6 * 3600e3 ? 'warn' : '' };
+  }
+  if (sx.trialState === 'trial_not_started') return { icon: 'clock', text: `${Number(sx.trialHours) || 48}h free trial` };
+  return { text: 'Social Science' };
+};
+
 // Gita: free lessons left (no timer)
 const gitaStatus = (gita) => {
   if (!gita) return { text: 'Start free' };
@@ -176,8 +249,9 @@ const gitaStatus = (gita) => {
 };
 
 export default function WorldHome({
-  stars, myRank, myStreak, isMobile, firstName, lastWorld, science, gita, access, onScience, onGita, onShare,
+  stars, myRank, myStreak, isMobile, firstName, lastWorld, science, gita, access, onScience, onGita, onSst, onShare,
 }) {
+  const { sstLive } = useWorlds();
   const now = useMinuteTick();
   const art = useHomeArt();
   const navigate = useNavigate();
@@ -189,6 +263,7 @@ export default function WorldHome({
       key="science"
       world="science"
       art={art.science}
+      artSmall={art.scienceMobile || BUILT_IN.scienceMobile}
       title="Science"
       line="Science fun and mini-experiments"
       sub={science?.title || ''}
@@ -202,6 +277,7 @@ export default function WorldHome({
       key="gita"
       world="gita"
       art={art.gita}
+      artSmall={art.gitaMobile || BUILT_IN.gitaMobile}
       title="Gita"
       line="Answers to life's big questions"
       status={gitaStatus(gita)}
@@ -209,7 +285,33 @@ export default function WorldHome({
       onClick={onGita}
     />
   );
-  const doors = lastWorld === 'gita' ? [gitaDoor, scienceDoor] : [scienceDoor, gitaDoor];
+  // SST (Social Science): its own world, shown once a chapter is live (admins see it with drafts)
+  const sstDoor = sstLive && (
+    <Door
+      key="sst"
+      world="sst"
+      art={art.sst || BUILT_IN.sst}
+      artSmall={art.sstMobile || BUILT_IN.sstMobile}
+      title="SST"
+      line="Maps, mountains and the world around you"
+      status={sstStatus(access, now)}
+      cta={lastWorld === 'sst' ? 'Continue' : 'Start'}
+      onClick={onSst}
+    />
+  );
+  // The world opened last comes first
+  const all = { science: scienceDoor, gita: gitaDoor, sst: sstDoor };
+  const doors = [lastWorld, ...['science', 'sst', 'gita'].filter((w) => w !== lastWorld)].map((w) => all[w]).filter(Boolean);
+  const boxes = doors.length + (exam.visible ? 1 : 0);
+  const [wideScreen, setWideScreen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1100);
+  useEffect(() => {
+    const on = () => setWideScreen(window.innerWidth >= 1100);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  // Phone with 3 or more boxes: small 2 x 2 boxes so all of them fit on one screen
+  const rowDoors = !isMobile && boxes === 4 && wideScreen; // computer with four boxes: one row of four tall boxes
+  const smallDoors = isMobile && boxes === 4; // phone with four boxes: a 2 x 2 grid so all four fit on one screen
 
   // Page background: ONE picture (1080 x 2340) with a plain band in the middle. Its top part (rows 0-1170) is pinned
   // to the top of the page and its bottom part (rows 1638-2340) to the bottom; the plain colour fills the space
@@ -243,16 +345,17 @@ export default function WorldHome({
       <div className="relative">
       <HeaderBar stars={stars} myRank={myRank} myStreak={myStreak} centered />
       {/* Desktop: Science, Gita and Exam side by side in one row (wider page so each card keeps its phone size) */}
-      <div className={isMobile ? 'px-4' : `${exam.visible ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4`}>
+      <div className={isMobile ? 'px-4' : `${rowDoors ? 'max-w-7xl' : boxes === 3 ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4`}>
         <div className="mt-4 mb-4 px-1 flex items-start gap-1">
           <div>
             {firstName && <p className="text-[17px] font-semibold text-[#1E2A4A]">Hi {firstName},</p>}
             <p className="text-[28px] font-black leading-tight text-[#0F1B3D]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>Where to today?</p>
           </div>
         </div>
-        <div className={isMobile ? 'flex flex-col gap-4' : `grid grid-cols-2 ${exam.visible ? 'lg:grid-cols-3' : ''} gap-5`}>
-          {doors}
-          {exam.visible && <ExamCard art={art.exam} last={exam.last} onClick={() => navigate('/exam')} />}
+        {/* Desktop: three boxes in a row, or four as a 2 x 2 grid */}
+        <div className={isMobile ? (smallDoors ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-4') : (rowDoors ? 'grid grid-cols-4 gap-5' : `grid grid-cols-2 ${boxes === 3 ? 'lg:grid-cols-3' : ''} gap-5`)}>
+          {doors.map((d, i) => React.cloneElement(d, { small: rowDoors ? 'row' : smallDoors, key: d.key ?? d.props.world ?? i }))}
+          {exam.visible && <ExamCard small={rowDoors ? 'row' : smallDoors} art={art.exam} artSmall={art.examMobile || BUILT_IN.examMobile} last={exam.last} onClick={() => navigate('/exam')} />}
         </div>
         <ShareRow onClick={onShare} />
       </div>

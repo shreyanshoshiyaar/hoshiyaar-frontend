@@ -2,16 +2,20 @@ import React from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccess, trialMsLeft } from '../../context/AccessContext.jsx';
 import { useServerNow } from '../../hooks/useServerNow.js';
+import { useWorlds } from '../../hooks/useWorlds.js';
 
 // Plans: Science Pro (6 months) and Gita chapters (₹99 each, for good), bought separately.
-// Each card opens that world's Pro page (Science: /subscription, Gita: /gita-pro), where it is bought.
+// Each card opens that world's Pro page (Science: /subscription, Gita: /gita-pro, SST: /sst-pro), where it is bought.
+// The SST card shows once the SST world is live for the learner.
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const allOpenOf = (a) => a?.state === 'open';
 const hoursLeft = (ms) => (ms == null ? null : Math.max(0, Math.ceil(ms / 3600000)));
 
 const Card = ({ tone, title, price, was, months = 6, term, status, perks, action, onAction, disabled, highlight, ribbon }) => {
   const T = {
     blue: { ring: 'border-[#93C5FD]', head: 'text-[#1D4ED8]', btn: 'from-[#3B82F6] to-[#1D4ED8] shadow-[0_4px_0_0_#1E3A8A]', chip: 'bg-blue-50 text-blue-800' },
     orange: { ring: 'border-[#FDBA74]', head: 'text-[#C2410C]', btn: 'from-[#FB923C] to-[#EA580C] shadow-[0_4px_0_0_#9A3412]', chip: 'bg-orange-50 text-orange-800' },
+    teal: { ring: 'border-[#7DD3DD]', head: 'text-[#0E4B5A]', btn: 'from-[#13697D] to-[#0E4B5A] shadow-[0_4px_0_0_#06303A]', chip: 'bg-teal-50 text-teal-800' },
     purple: { ring: 'border-[#C4B5FD]', head: 'text-[#6D28D9]', btn: 'from-[#A855F7] to-[#7C3AED] shadow-[0_4px_0_0_#5B21B6]', chip: 'bg-violet-50 text-violet-800' },
   }[tone];
   return (
@@ -57,6 +61,12 @@ export default function PlansPage({ isMobile = true }) {
   const sciencePrice = Number(access?.plan?.amount) || 99;
   const scienceWas = Number(access?.plan?.discountedFrom) || 599;
   const gitaPrice = Number(g.price) || 99;
+  const { sstLive } = useWorlds();
+  const sx = access?.sst || {};
+  const sstPrice = Number(sx.price) || 99;
+  const sstEnd = sx.passExpiresAt && new Date(sx.passExpiresAt) > new Date() ? sx.passExpiresAt : null;
+  const sstMonths = Math.max(1, Math.round((Number(sx.durationDays) || 180) / 30));
+  const sstStatus = sstEnd ? `Active till ${fmtDate(sstEnd)}` : (allOpenOf(access) || sx.hasPass) ? 'All open' : Number(sx.freeLessons) > 0 ? `${sx.freeLessons} lessons free` : '';
 
   const st = access?.state;
   const scienceStatus = st === 'pass'
@@ -99,6 +109,20 @@ export default function PlansPage({ isMobile = true }) {
             action={g.hasPass ? 'See Gita chapters' : `Unlock chapters ₹${gitaPrice} each`}
             onAction={() => navigate('/gita-pro')}
           />
+          {sstLive && (
+            <Card
+              tone="teal"
+              title="SST Pass"
+              price={sstPrice}
+              was={Number(sx.originalPrice) || 599}
+              months={sstMonths}
+              status={sstStatus}
+              highlight={focus === 'sst'}
+              perks={['Every Social Science chapter and lesson', 'Live map boards, clues and story mysteries', 'Yaad Hai? recaps and practice']}
+              action={sstEnd ? 'See my SST Pass' : (allOpen || sx.hasPass) ? 'See SST Pass' : `Get SST Pass ₹${sstPrice}`}
+              onAction={() => navigate('/sst-pro')}
+            />
+          )}
         </div>
         <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>
       </div>

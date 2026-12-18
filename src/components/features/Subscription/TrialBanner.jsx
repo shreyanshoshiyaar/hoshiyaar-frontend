@@ -55,9 +55,25 @@ const Stopwatch = ({ className = '' }) => (
   </svg>
 );
 
+// The SST world's trial and pass, in the shape the Science banner reads (access.sst comes from the server and is
+// worked out the same way: hours from the first locked SST lesson, up to a number of lessons, set in the admin)
+const sstView = (a) => {
+  const s = a?.sst;
+  if (!a || !s || a.state === 'open') return a ? { state: 'open' } : null;
+  const plan = { amount: s.price, discountedFrom: s.originalPrice, durationDays: s.durationDays };
+  if (s.passExpiresAt && new Date(s.passExpiresAt) > new Date()) return { state: 'pass', passExpiresAt: s.passExpiresAt, plan };
+  if (s.hasPass || !s.trialState || s.trialState === 'off') return { state: 'open' };
+  return {
+    state: s.trialState, trialEndsAt: s.trialEndsAt, trialHours: s.trialHours, trialLessonLimit: s.trialLessonLimit,
+    lessonsUsed: s.trialLessonsUsed, lessonLimit: s.trialLessonLimit, trialEndReason: s.trialEndReason, isGuest: a.isGuest, plan,
+  };
+};
+
 // The client's home-screen trial card: countdown on the left, "Go Pro" and the price on the right.
 // During the trial it should feel time-limited, not restricted: every lesson is still open.
-export default function TrialBanner() {
+// world="sst": the same card for the SST world's own trial and SST Pass, in teal.
+export default function TrialBanner({ world = 'science' }) {
+  const sst = world === 'sst';
   const { access: liveAccess, refresh } = useAccess();
   const { user } = useAuth();
   // Ticks every second on server time, so the countdown is live
@@ -70,7 +86,7 @@ export default function TrialBanner() {
   // Dev builds only: with no live trial (old backend, or trial not enforced) show a
   // sample countdown so the design can be checked. Production never shows this.
   const isPreview = import.meta.env.DEV && (!liveAccess || liveAccess.state === 'open');
-  const access = isPreview ? previewAccess(now) : liveAccess;
+  const access = isPreview ? previewAccess(now) : sst ? sstView(liveAccess) : liveAccess;
 
   if (!access || access.state === 'open') return null;
 
@@ -87,7 +103,8 @@ export default function TrialBanner() {
       setShowGuestVerify(true);
       return;
     }
-    if (access.state === 'guest_limit') {
+    if (sst) navigate('/sst-pro');
+    else if (access.state === 'guest_limit') {
       setShowPaywall(true);
     } else {
       navigate('/subscription');
@@ -125,7 +142,7 @@ export default function TrialBanner() {
       <div className="flex items-center gap-3 min-w-0">
         <span className="text-4xl shrink-0" aria-hidden="true">👑</span>
         <div className="min-w-0">
-          <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#FCD34D]">HoshiYaar Pro</p>
+          <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#FCD34D]">{sst ? 'SST Pass' : 'HoshiYaar Pro'}</p>
           <p className="font-black text-white text-base sm:text-lg leading-tight">All lessons unlocked</p>
           <p className="text-xs font-bold text-indigo-200">Till {formatDate(access.passExpiresAt)}</p>
         </div>
@@ -146,7 +163,7 @@ export default function TrialBanner() {
       <div className="flex items-center gap-3 min-w-0">
         <Stopwatch className="w-11 h-11 min-[380px]:w-12 min-[380px]:h-12 shrink-0 opacity-80" />
         <div className="min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-wider text-[#FDA4AF] whitespace-nowrap">Free trial ended</p>
+          <p className="text-[10px] font-black uppercase tracking-wider text-[#FDA4AF] whitespace-nowrap">{sst ? 'SST free trial ended' : 'Free trial ended'}</p>
           <p className="font-black text-white text-sm sm:text-base leading-tight">
             {access.trialEndReason === 'lessons' ? `All ${trialTerms(access).lessons} free lessons played` : `Your ${trialTerms(access).hours} hours are over`}
           </p>
@@ -190,7 +207,7 @@ export default function TrialBanner() {
       <div className="flex items-center gap-2 min-[380px]:gap-3 shrink-0">
         <Stopwatch className="w-11 h-11 min-[380px]:w-[56px] min-[380px]:h-[56px] shrink-0" />
         <div className="min-w-0">
-          <p className="text-[11px] min-[380px]:text-[13px] font-black uppercase tracking-[0.2em] text-[#FCD34D] whitespace-nowrap leading-none mb-1.5">Free trial</p>
+          <p className="text-[11px] min-[380px]:text-[13px] font-black uppercase tracking-[0.2em] text-[#FCD34D] whitespace-nowrap leading-none mb-1.5">{sst ? 'SST free trial' : 'Free trial'}</p>
           <p className={`hy-timer-bob font-black leading-none tabular-nums text-[1.55rem] min-[360px]:text-[1.85rem] min-[390px]:text-[2.2rem] tracking-tight ${urgent ? 'text-[#FDA4AF]' : 'text-white'}`}>
             {clock.h > 0 && (
               <>
@@ -223,7 +240,7 @@ export default function TrialBanner() {
            {liveAccess?.testView ? 'Test view' : 'Preview · dev only'}
          </span>
        )}
-       <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#3B0764] via-[#4C1D95] to-[#1E1B4B] px-2.5 min-[380px]:px-4 py-3">
+       <div data-trial-banner={world} className={`relative overflow-hidden rounded-[20px] bg-gradient-to-br ${sst ? 'from-[#06303A] via-[#0E4B5A] to-[#13697D]' : 'from-[#3B0764] via-[#4C1D95] to-[#1E1B4B]'} px-2.5 min-[380px]:px-4 py-3`}>
         <span className="pointer-events-none absolute -top-10 -left-6 w-40 h-24 rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.14),rgba(255,255,255,0))]" aria-hidden="true" />
         <span className="pointer-events-none absolute -bottom-10 right-0 w-36 h-24 rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,0.28),rgba(245,158,11,0))]" aria-hidden="true" />
         <div className="relative flex items-center justify-between gap-2 min-[380px]:gap-3">

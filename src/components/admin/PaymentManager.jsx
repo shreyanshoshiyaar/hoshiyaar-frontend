@@ -66,6 +66,12 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         passOriginalPrice: data.config?.passOriginalPrice ?? pass?.discountedFrom ?? 599,
         passDays: data.config?.passDays ?? pass?.durationDays ?? 180,
         gitaFreeLessons: data.config?.gitaFreeLessons ?? 5,
+        sstFreeLessons: data.config?.sstFreeLessons ?? 3,
+        sstPassPrice: data.config?.sstPassPrice ?? 99,
+        sstPassOriginalPrice: data.config?.sstPassOriginalPrice ?? 599,
+        sstPassDays: data.config?.sstPassDays ?? 180,
+        sstTrialHours: data.config?.sstTrialHours ?? 48,
+        sstTrialLessonLimit: data.config?.sstTrialLessonLimit ?? 7,
         gitaPassPrice: data.config?.gitaPassPrice ?? 99,
         gitaPassOriginalPrice: data.config?.gitaPassOriginalPrice ?? 599,
       });
@@ -111,6 +117,12 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         passDays: Number(config.passDays),
         offerEndsAt: config.offerEndsAt ? new Date(config.offerEndsAt).toISOString() : '',
         gitaFreeLessons: Number(config.gitaFreeLessons),
+        sstFreeLessons: Number(config.sstFreeLessons),
+        sstPassPrice: Number(config.sstPassPrice),
+        sstPassOriginalPrice: Number(config.sstPassOriginalPrice),
+        sstPassDays: Number(config.sstPassDays),
+        sstTrialHours: Number(config.sstTrialHours),
+        sstTrialLessonLimit: Number(config.sstTrialLessonLimit),
         gitaPassPrice: Number(config.gitaPassPrice),
         gitaPassOriginalPrice: Number(config.gitaPassOriginalPrice),
         gitaOfferEndsAt: config.gitaOfferEndsAt ? new Date(config.gitaOfferEndsAt).toISOString() : ''
@@ -468,6 +480,58 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
                 Science only. Until this time, students without Pro see a "Limited time offer" pop-up once a day with the price above
                 (strikethrough vs Pro price) and a countdown to this time. Empty or past = no pop-up.
               </p>
+            </div>
+
+            {/* SST world: free lessons per class, then one SST Pass for every SST chapter */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-50 to-sky-50 border border-cyan-200">
+              <p className="text-xs font-black text-cyan-900 uppercase tracking-wider mb-3">🗺️ SST world (SST Pass)</p>
+              {/* SST free trial: its own clock, counted like the Science trial */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST free trial (hours)</label>
+                  <input type="number" min="0" max="720" value={config.sstTrialHours ?? 48} data-sst-setting="sstTrialHours"
+                    onChange={(e) => setConfig({ ...config, sstTrialHours: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Starts at the student's first locked SST lesson, like the Science trial, on its own clock. 0 = no SST trial. Default: 48.</p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST trial lessons</label>
+                  <input type="number" min="0" max="500" value={config.sstTrialLessonLimit ?? 7} data-sst-setting="sstTrialLessonLimit"
+                    onChange={(e) => setConfig({ ...config, sstTrialLessonLimit: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The trial ends after this many SST lessons or when the hours run out, whichever comes first. Lessons played stay open. Default: 7.</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Free SST lessons</label>
+                  <input type="number" min="0" max="500" value={config.sstFreeLessons ?? 3} data-sst-setting="sstFreeLessons"
+                    onChange={(e) => setConfig({ ...config, sstFreeLessons: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The first SST lessons of each class, in order, free for everyone, before the trial starts. 0 = none. Default: 3.</p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST Pass price (₹)</label>
+                  <input type="number" min="1" max="100000" value={config.sstPassPrice ?? 99} data-sst-setting="sstPassPrice"
+                    onChange={(e) => setConfig({ ...config, sstPassPrice: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Website price. In the app Google Play charges the price set on hoshiyaar_sst_pass_6m.</p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Struck-through price (₹)</label>
+                  <input type="number" min="0" max="100000" value={config.sstPassOriginalPrice ?? 599} data-sst-setting="sstPassOriginalPrice"
+                    onChange={(e) => setConfig({ ...config, sstPassOriginalPrice: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Shown crossed out next to the price. 0 = none.</p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Pass length (days)</label>
+                  <input type="number" min="1" max="3650" value={config.sstPassDays ?? 180} data-sst-setting="sstPassDays"
+                    onChange={(e) => setConfig({ ...config, sstPassDays: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">How long one SST Pass lasts. Default: 180 (6 months).</p>
+                </div>
+              </div>
             </div>
 
             {/* Gita world: its own free lessons, chapter price and offer countdown */}

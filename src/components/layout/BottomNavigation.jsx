@@ -84,14 +84,15 @@ const BottomNavigation = () => {
   // world's page (Science or Gita) and covers its chapter maps; Plans covers Science Pro and Gita Pro
   const { gitaLive } = useWorlds();
   const isHome = path === '/home';
-  const isLearn = path === '/learn' || (gitaLive && (path === '/science' || path === '/gita'));
-  const learnPath = gitaLive ? (getLastWorld(user) === 'gita' ? '/gita' : '/science') : '/learn';
-  const isPlans = path === '/plans' || path === '/subscription' || path === '/pricing' || path === '/gita-pro';
+  const isLearn = path === '/learn' || path === '/sst' || (gitaLive && (path === '/science' || path === '/gita'));
+  const lastWorld = getLastWorld(user);
+  const learnPath = lastWorld === 'sst' ? '/sst' : gitaLive ? (lastWorld === 'gita' ? '/gita' : '/science') : '/learn';
+  const isPlans = path === '/plans' || path === '/subscription' || path === '/pricing' || path === '/gita-pro' || path === '/sst-pro';
   const isHomework = path === '/homework' || path === '/home-work';
   const isExam = path === '/exam' || path.startsWith('/exam/');
-  // Exam mode: its own tab, shown only while the Science world is picked (never in the Gita world)
+  // Exam mode: its own tab, shown only while the Science world is picked (Gita and SST have no exams)
   const exam = useExamMode();
-  const showExamTab = exam.visible && getLastWorld(user) !== 'gita';
+  const showExamTab = exam.visible && !['gita', 'sst'].includes(getLastWorld(user));
   const isRanks = path === '/ranks';
   const isPro = path === '/subscription' || path === '/pricing';
   const isMore = path === '/more';

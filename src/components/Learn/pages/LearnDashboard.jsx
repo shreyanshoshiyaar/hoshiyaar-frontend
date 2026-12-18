@@ -35,6 +35,7 @@ const ChallengesPage = lazyScreen(() => import("./ChallengesPage.jsx"), TAB_FALL
 const PaywallModal = lazyScreen(() => import('../../features/Subscription/PaywallModal.jsx'));
 const AllChaptersModal = lazyScreen(() => import('../modals/AllChaptersModal.jsx'));
 const GitaLanding = lazyScreen(() => import('../../worlds/GitaLanding.jsx'), TAB_FALLBACK);
+const SstLanding = lazyScreen(() => import('../../worlds/SstLanding.jsx'), TAB_FALLBACK);
 const PlansPage = lazyScreen(() => import('../../worlds/PlansPage.jsx'), TAB_FALLBACK);
 import NetworkError from "../../ui/NetworkError.jsx";
 import SimpleLoading from '../../ui/SimpleLoading.jsx';
@@ -54,7 +55,7 @@ import { vibrateLight, vibrateError } from '../../../utils/vibrationService.js';
 import { clarityEventOnce } from '../../../utils/clarity.js';
 import { useWorlds } from '../../../hooks/useWorlds.js';
 import { GitaFreeBar } from '../../worlds/GitaOffer.jsx';
-import { setLastWorld, getLastWorld, getLastGitaChapter, setLastGitaChapter, getLastLesson, setLastLesson } from '../../../utils/world.js';
+import { setLastWorld, getLastWorld, getLastGitaChapter, setLastGitaChapter, getLastSstChapter, setLastSstChapter, getLastLesson, setLastLesson } from '../../../utils/world.js';
 const DASHBOARD_VERSION = "V5.1-FREQ-3";
 
 // --- SVG Icons for the Dashboard ---
@@ -396,7 +397,7 @@ const LearnDashboard = ({ onboardingData }) => {
   // Once the trial is over, lessons the learner has not played yet are locked behind the pass
   const { access, refresh: refreshAccess } = useAccess();
   // The Gita world is live (for this user) once a Gita chapter is published; admins see it with drafts
-  const { gitaLive } = useWorlds();
+  const { gitaLive, sstLive } = useWorlds();
   const examMode = useExamMode();
   const showPro = useShowPro();
   const playedModuleSet = useMemo(() => new Set(access?.playedModuleIds || []), [access?.playedModuleIds]);
@@ -416,13 +417,14 @@ const LearnDashboard = ({ onboardingData }) => {
     if (p === '/exam') return 'exam';
     if (p === '/subscription' || p === '/pricing') return 'subscription';
     if (p === '/gita') return 'gita';
+    if (p === '/sst') return 'sst';
     if (p === '/science') return 'science';
     if (p === '/plans') return 'plans';
     return 'home'; // /home or anything else
   })();
   // Home picks a world; Learn is that world's page (Science or Gita) and its chapter maps
   const sideHome = activeTab === 'home';
-  const sideLearn = activeTab === 'learn' || (gitaLive && (activeTab === 'science' || activeTab === 'gita'));
+  const sideLearn = activeTab === 'learn' || activeTab === 'sst' || (gitaLive && (activeTab === 'science' || activeTab === 'gita'));
   const [chapterTitle, setChapterTitle] = useState("");
   const [chapterId, setChapterId] = useState("");
   const [chaptersList, setChaptersList] = useState([]);
@@ -460,6 +462,8 @@ const LearnDashboard = ({ onboardingData }) => {
   // Paywall & Subscription State
   const [userSubStatus, setUserSubStatus] = useState(null);
   const [showPaywallModal, setShowPaywallModal] = useState(false);
+  // Which pass the pop-up sells: 'science' (Pro) or 'sst' (the SST Pass)
+  const [paywallWorld, setPaywallWorld] = useState('science');
   const [selectedPaywallModule, setSelectedPaywallModule] = useState(null);
   const [showPurchasedModal, setShowPurchasedModal] = useState(false);
   const [showProgressionWarning, setShowProgressionWarning] = useState(false);
@@ -597,6 +601,14 @@ const LearnDashboard = ({ onboardingData }) => {
     // Gita: each chapter is bought on its own
     if (mod.accessGita) return Boolean(access) && access.state !== 'open' && !access?.gita?.hasPass &&
       !(access?.gita?.ownedChapters || []).includes(String(mod.chapterId?._id || mod.chapterId || ''));
+    // SST: one SST Pass opens every SST chapter; while the SST free trial runs (or before it starts) lessons are
+    // open, and lessons played in it stay open
+    if (mod.accessSst) {
+      const sx = access?.sst || {};
+      if (!access || access.state === 'open' || sx.hasPass) return false;
+      if ((sx.playedModuleIds || []).includes(String(mod._id))) return false;
+      return !(sx.trialState === 'trial_not_started' || sx.trialState === 'trial_active');
+    }
     if (mod.accessPro) return Boolean(access) && access.state !== 'pass' && access.state !== 'open';
     return Boolean(access?.locked);
   };
@@ -775,6 +787,7 @@ const LearnDashboard = ({ onboardingData }) => {
     if (urlChapterId) return urlChapterId;
     // The map after a lesson (a bare /learn): the Gita chapter when Gita is the world the learner is in
     if (location.pathname === '/learn' && gitaLive && getLastWorld(user) === 'gita' && getLastGitaChapter(user)) return getLastGitaChapter(user);
+    if (location.pathname === '/learn' && sstLive && getLastWorld(user) === 'sst' && getLastSstChapter(user)) return getLastSstChapter(user);
 
     // Check localStorage for last selected chapter ID
     try {
@@ -796,7 +809,7 @@ const LearnDashboard = ({ onboardingData }) => {
       url,
       chapterId: String(ch?._id || chapterId || ''),
       chapterTitle: chapterName(ch?.title || chapterTitle || ''),
-      world: ch?.world === 'gita' ? 'gita' : 'science',
+      world: ['gita', 'sst'].includes(ch?.world) ? ch.world : 'science',
     });
     navigate(url);
   };
@@ -1360,13 +1373,14 @@ const LearnDashboard = ({ onboardingData }) => {
         let crossClassChapter = null;
         if (preferId) {
           ch = listCh.find((c) => c && (c._id === preferId || String(c.title) === String(preferId)));
-          const wantsGita = params.get('world') === 'gita' || String(preferId) === getLastGitaChapter(user);
+          // Gita and SST chapters are not in the Science list: fetch them directly
+          const wantsGita = ['gita', 'sst'].includes(params.get('world')) || String(preferId) === getLastGitaChapter(user) || String(preferId) === getLastSstChapter(user);
           const byId = async () => {
             if (!/^[0-9a-fA-F]{24}$/.test(String(preferId))) return null;
             try {
               const raw = (await cur.getChapterById(preferId))?.data;
               const c = raw ? toChapter(raw, 0) : null;
-              return c ? { ...c, world: raw.world || 'science', classLevel: raw.world === 'gita' ? '' : undefined } : null;
+              return c ? { ...c, world: raw.world || 'science', classLevel: ['gita', 'sst'].includes(raw.world) ? '' : undefined } : null;
             } catch (_) { return null; }
           };
           // A Gita chapter belongs to no class: fetch it directly
@@ -1399,7 +1413,8 @@ const LearnDashboard = ({ onboardingData }) => {
           // The map a learner opens decides their world (Home only loads the Science chapter, so it never does)
           if (location.pathname === '/learn') {
             if (ch.world === 'gita') setLastGitaChapter(ch._id, user);
-            if (params.get('chapterId')) setLastWorld(ch.world === 'gita' ? 'gita' : 'science', user);
+            if (ch.world === 'sst') setLastSstChapter(ch._id, user);
+            if (params.get('chapterId')) setLastWorld(['gita', 'sst'].includes(ch.world) ? ch.world : 'science', user);
           }
           // Resolve unit title (prefer last opened unit for this chapter)
           try {
@@ -2338,7 +2353,7 @@ const LearnDashboard = ({ onboardingData }) => {
             <NavPracticeIcon active={sideLearn} />
             <span>Learn</span>
           </a>
-          {examMode.visible && getLastWorld(user) !== 'gita' && (
+          {examMode.visible && !['gita', 'sst'].includes(getLastWorld(user)) && (
             <a
               href="#"
               onClick={(e) => { e.preventDefault(); navigate('/exam'); }}
@@ -2412,6 +2427,8 @@ const LearnDashboard = ({ onboardingData }) => {
 
         {activeTab === 'gita' ? (
           <GitaLanding isMobile={isMobileLayout} />
+        ) : activeTab === 'sst' ? (
+          <SstLanding isMobile={isMobileLayout} />
         ) : activeTab === 'plans' ? (
           <PlansPage isMobile={isMobileLayout} />
         ) : (activeTab === 'home' || activeTab === 'science') ? (
@@ -2936,7 +2953,8 @@ const LearnDashboard = ({ onboardingData }) => {
                         // chapter; on 'auto' it's Chapter 9, Chapter 11, and modern multi-unit chapters
                         const mapStyle = findActiveChapter()?.mapStyle || 'auto';
                         const isGitaChapter = findActiveChapter()?.world === 'gita';
-                        const isDuolingoChapter = isGitaChapter || isPathChapter(mapStyle, chapterId, chapterTitle, visibleUnits);
+                        const isSstChapter = findActiveChapter()?.world === 'sst';
+                        const isDuolingoChapter = isGitaChapter || isSstChapter || isPathChapter(mapStyle, chapterId, chapterTitle, visibleUnits);
 
                         if (isDuolingoChapter) {
                           const activeChapterObj = findActiveChapter();
@@ -2947,7 +2965,8 @@ const LearnDashboard = ({ onboardingData }) => {
                               chapterTitle={chapterTitle}
                               hinglish={!!activeChapterObj?.hinglish}
                               chapterBg={activeChapterObj?.backgroundImage || activeChapterObj?.bgImage || null}
-                              subjectName={isGitaChapter ? 'Gita' : subjectName}
+                              subjectName={isGitaChapter ? 'Gita' : isSstChapter ? 'Geography' : subjectName}
+                              theme={isSstChapter ? 'sst' : undefined}
                               visibleUnits={visibleUnits}
                               unitModulesMap={unitModulesMap}
                               completedCompositeKeys={completedCompositeKeys}
@@ -2965,6 +2984,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                     navigate(cid ? `/gita-pro?chapter=${encodeURIComponent(cid)}&buy=1` : '/gita-pro');
                                     return;
                                   }
+                                  setPaywallWorld(mod?.accessSst ? 'sst' : 'science');
                                   setShowPaywallModal(true);
                                   return;
                                 }
@@ -2977,6 +2997,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                 if (chapterId) params.set('chapterId', chapterId);
                                 if (u?._id) params.set('unitId', u._id);
                                 if (isGitaChapter) params.set('world', 'gita');
+                                if (isSstChapter) params.set('world', 'sst');
                                 const query = params.toString();
                                 if (mod?.isStory || mod?.type === 'story' || mod?.title?.toLowerCase()?.includes('comic') || mod?.title?.toLowerCase()?.includes('story')) {
                                   openLesson(`/learn/story/${mod._id}${query ? '?' + query : ''}`, mod);
@@ -2985,7 +3006,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                 }
                               }}
                               onOpenSubjectModal={handleOpenSubjectModal}
-                              onOpenChapters={() => (isGitaChapter ? navigate('/gita') : setShowChapters(true))}
+                              onOpenChapters={() => (isGitaChapter ? navigate('/gita') : isSstChapter ? navigate('/sst') : setShowChapters(true))}
                               availableSubjects={availableSubjects}
                               isLoading={isLoading}
                               subjectChanging={subjectChanging}
@@ -3946,7 +3967,8 @@ const LearnDashboard = ({ onboardingData }) => {
         {showPaywallModal && (
           <PaywallModal
             isOpen={showPaywallModal}
-            onClose={() => setShowPaywallModal(false)}
+            world={paywallWorld}
+            onClose={() => { setShowPaywallModal(false); setPaywallWorld('science'); }}
             onSuccess={() => {
               setShowPaywallModal(false);
               fetchUserSubStatus();
