@@ -12,14 +12,16 @@ import {
   parseIJ, isSstCard, isBoardQuestion, segmentOf, routeForCard, cardText, speakable, readingMs,
 } from './sstLesson.js';
 import SstAnswerBuilder from './SstAnswerBuilder.jsx';
+import { getCharacterImage } from '../../utils/characterImages.js';
 
 // The Social Science V2 lesson screen. It plays a run of cards: story pages with an animated picture,
 // boards whose drawing changes line by line (touch, button, slider), quick questions, clues with the
 // clue bag, and the Yaad Hai? recap pages. Questions, the break and Well done use the usual pages.
 
-const NAME_COLOUR = { babloo: '#2463DC', myra: '#7A2EC0', hoshi: '#0F7CA8', 'arpit sir': '#A8481A' };
+const NAME_COLOUR = { babloo: '#1E65FA', myra: '#7C3AED', hoshi: '#1E65FA', 'arpit sir': '#0D9488', ruhaan: '#059669' };
 const LINK_COLOUR = { BECAUSE: '#2463DC', SO: '#E8552D', BUT: '#6E3AA0', AND: '#0E4B5A', START: '#0E4B5A' };
 const nameColour = (s) => NAME_COLOUR[String(s || '').trim().toLowerCase()] || '#14213D';
+const FONT = "'Fredoka', 'Nunito', Trebuchet MS, sans-serif";
 const ty = (it) => String(it?.type || '').toLowerCase();
 const isNarrator = (s) => !s || /^narrat/i.test(String(s).trim());
 
@@ -356,20 +358,8 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     </button>
   ) : null;
 
-  // ---------- header ----------
-  const stageInfo = getStageInfoForIndex(items, pos);
-  const header = (
-    <LessonHeader
-      onBack={onPrev}
-      title={mode === 'board' ? 'BOARD' : mode === 'recap' ? 'YAAD HAI?' : 'STORY'}
-      currentIndex={pos}
-      total={items.length}
-      stageInfo={stageInfo}
-      theme="light"
-      onSkip={() => leaveTo(seg.end)}
-    />
-  );
-
+  let pageTitle = '';
+  const isWide = typeof window !== 'undefined' && window.innerWidth >= 768;
   const line = isBeat(it) && ty(it) === 'story' ? it : null;
   const act = line ? action(line) : null;
   const waitingAct = act && !acted.has(pos) && phase === 'waiting';
@@ -396,11 +386,20 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     }
     const lines = [];
     for (let j = headIdx; j <= pos && j < seg.end; j += 1) if (ty(items[j]) === 'story') lines.push([j, items[j]]);
+    pageTitle = title;
+    const ratio = picRow ? viewRatio(parseIJ(picRow).view) : 1;
     body = (
-      <div className="flex-1 flex flex-col gap-3 px-4 pb-28 bg-[#FCFEF2]" data-sst-story>
-        {title && <h2 className="text-center text-lg font-black text-[#14213D] pt-2">{title}</h2>}
-        {picRow && <div className="relative">{pic(picRow)}{bag}</div>}
-        <div className="flex flex-col gap-2">
+      <div className="flex-1 flex flex-col md:flex-row md:items-center md:gap-6 px-2.5 sm:px-5 md:px-6 pt-2.5 pb-28 md:pb-28 bg-[#FEFEF6]" data-sst-story>
+        {picRow && (
+          <div className="w-full md:w-1/2 lg:w-7/12 flex-shrink-0 flex justify-center">
+            <div className="relative w-full rounded-[18px] overflow-hidden border-2 border-[#CFCDC6] shadow-[0_4px_0_#CFCDC6] bg-white"
+              style={{ aspectRatio: String(ratio), maxWidth: `calc(${isWide ? 70 : 30}dvh * ${ratio})` }}>
+              <SstScene scene={parseIJ(picRow).scene} state={parseIJ(picRow).state || parseIJ(picRow).start} view={parseIJ(picRow).view} cast={parseIJ(picRow).cast} fallback={picRow?.imageUrl || ''} />
+              {bag}
+            </div>
+          </div>
+        )}
+        <div className={`flex-1 flex flex-col gap-2.5 sm:gap-3.5 mt-2.5 md:mt-0 min-w-0 ${picRow ? '' : 'md:max-w-3xl md:mx-auto w-full'}`}>
           {lines.map(([j, l]) => <Line key={j} row={l} active={j === pos} />)}
         </div>
       </div>
@@ -420,15 +419,16 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     const vb = view.split(/[\s,]+/).map(Number);
     const dur = Number(parseIJ(it).duration_ms) || 700;
     body = (
-      <div className="flex-1 flex flex-col gap-2 px-3 pb-28 bg-[#DDF0F5]" data-sst-board>
+      <div className="flex-1 flex flex-col gap-2 sm:gap-3 px-2.5 sm:px-4 pb-28 bg-[#0E1724]" data-sst-board>
         {steps.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto pt-1 no-scrollbar">
+          <div className="flex gap-2 sm:gap-3 overflow-x-auto pt-1 no-scrollbar">
             {steps.map((s, n) => {
               const on = s === stepIdx; const done = s < (stepIdx ?? -1);
               return (
                 <button key={s} type="button" onClick={() => { const j = nextBeat(s); goTo(j); }}
-                  className={`shrink-0 flex items-center gap-1.5 rounded-full pl-1 pr-3 py-1 text-xs font-black border-2 ${on ? 'bg-[#0E4B5A] text-white border-[#0E4B5A]' : 'bg-white text-[#14213D] border-[#9CC3CF]'}`}>
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] ${on ? 'bg-[#F6CB1C] text-[#14213D]' : done ? 'bg-[#2DBE5C] text-white' : 'bg-[#EDF1F4] text-[#51606E]'}`}>{n + 1}</span>
+                  style={{ fontFamily: "'Nunito', system-ui, sans-serif" }}
+                  className={`shrink-0 flex items-center gap-2 rounded-lg sm:rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-black uppercase tracking-wide border sm:border-2 whitespace-nowrap ${on ? 'bg-[#122238] text-white border-[#1F6FE5] shadow-[0_0_14px_rgba(31,111,229,0.4)]' : 'bg-[#121E2B] text-[#9BB4CE] border-[#1E2E40] opacity-80'}`}>
+                  <span className={`w-5 h-5 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs font-black ${on ? 'bg-[#1F6FE5] text-white shadow-[0_0_10px_rgba(31,111,229,0.7)]' : done ? 'bg-emerald-500 text-white' : 'bg-[#1F3144] text-slate-300'}`}>{n + 1}</span>
                   <span className="max-w-[140px] truncate">{cardText(items[s])}</span>
                 </button>
               );
@@ -436,7 +436,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
           </div>
         )}
         {stepIdx != null && (
-          <div className="relative mx-auto rounded-2xl overflow-hidden border-[5px] border-[#8A5A2B] bg-white" style={{ aspectRatio: String(viewRatio(view)), width: `min(100%, calc(40dvh * ${viewRatio(view)}))` }}>
+          <div className="relative mx-auto rounded-[18px] sm:rounded-[26px] overflow-hidden bg-white" style={{ aspectRatio: String(viewRatio(view)), width: `min(100%, calc(40dvh * ${viewRatio(view)}))`, border: '1.5px solid rgba(255,255,255,0.16)', boxShadow: '0 0 0 1px rgba(255,255,255,0.08), 0 0 30px rgba(124,211,255,0.12), 0 24px 48px rgba(0,0,0,0.9)' }}>
             <SstScene scene={ij.scene} state={boardState} view={view} durationMs={slide ? 0 : dur} fallback={items[stepIdx]?.imageUrl || ''} />
             {bag}
             {waitingAct && act.kind === 'touch' && (
@@ -446,19 +446,20 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
             )}
           </div>
         )}
-        <div className={`rounded-xl px-3 py-2 min-h-[40px] text-center font-black text-[15px] leading-snug ${keyLine ? 'bg-[#14213D] text-[#FFE66B]' : 'bg-[#FFF1B8] text-[#5D4A12]'}`} data-sst-strip>
+        <div style={{ fontFamily: FONT }}
+          className={`rounded-[14px] px-3 py-2 min-h-[40px] text-center font-semibold text-[15px] sm:text-[17px] leading-snug border ${keyLine ? 'bg-amber-400/15 text-amber-300 border-amber-400/40' : 'bg-[#121E2B] text-[#9BB4CE] border-[#1E2E40]'}`} data-sst-strip>
           {keyLine || cardText(items[stepIdx ?? headIdx])}
         </div>
-        {line && <Line row={line} active />}
+        {line && <Line row={line} active board />}
         {waitingAct && act.kind !== 'touch' && (
-          <div className="rounded-xl border-2 border-[#9CC3CF] bg-[#EEF8FB] p-3" data-sst-panel>
+          <div className="rounded-[20px] border border-[#1F6FE5]/40 bg-[#0E1A29]/95 p-3.5 shadow-[0_8px_30px_rgba(0,0,0,0.6)]" data-sst-panel>
             {act.kind === 'button' && (
-              <button type="button" onClick={doAction} className="w-full rounded-xl bg-[#FFE14D] border-[3px] border-[#2E1F0A] text-[#2E1F0A] font-black py-2.5">{act.label}</button>
+              <button type="button" onClick={doAction} className="w-full rounded-xl bg-[#1F6FE5] hover:bg-[#185BC5] border border-[#7CD3FF]/30 text-white font-black py-2.5 shadow-[0_4px_20px_rgba(31,111,229,0.45)] active:scale-95">{act.label}</button>
             )}
             {act.kind === 'slider' && (
               <label className="block">
-                <span className="block text-xs font-black text-[#0E4B5A] mb-1">{act.label}</span>
-                <input type="range" min="0" max="1" step="0.01" defaultValue="0" className="w-full accent-[#F0A21E]"
+                <span className="block text-xs sm:text-sm font-black uppercase tracking-wider text-amber-300 mb-2">{act.label}</span>
+                <input type="range" min="0" max="1" step="0.01" defaultValue="0" className="w-full accent-amber-400"
                   onChange={(e) => { const v = Number(e.target.value); setSlide({ v }); if (v >= 0.96) doAction(); }} />
               </label>
             )}
@@ -508,13 +509,29 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     );
   }
 
+  // ---------- header ----------
+  const stageInfo = getStageInfoForIndex(items, pos);
+  const header = (
+    <LessonHeader
+      onBack={onPrev}
+      title={mode === 'board' ? 'BOARD TIME' : mode === 'recap' ? 'YAAD HAI?' : (pageTitle || 'STORY')}
+      currentIndex={pos}
+      total={items.length}
+      stageInfo={stageInfo}
+      theme={mode === 'board' ? 'blackboard' : 'light'}
+      onSkip={() => leaveTo(seg.end)}
+    />
+  );
+
+  const dark = mode === 'board';
+  const width = mode === 'story' ? 'max-w-full md:max-w-5xl' : mode === 'board' ? 'max-w-full md:max-w-3xl' : 'max-w-[430px]';
   const clueRow = ty(it) === 'clue' ? it : null;
   const nextLabel = waitingAct ? (act.kind === 'button' ? act.label : act.kind === 'slider' ? 'Do it for me' : 'Touch it for me') : 'Next';
   const hideNext = clueRow || (isBoardQuestion(it) && !qDone.has(pos));
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#F4F8FB]">
-      <div className="w-full max-w-[430px] mx-auto flex-1 flex flex-col relative">
+    <div className={`min-h-[100dvh] flex flex-col ${dark ? 'bg-[#0E1724]' : mode === 'story' ? 'bg-[#FEFEF6]' : 'bg-[#F4F8FB]'}`}>
+      <div className={`w-full mx-auto flex-1 flex flex-col relative ${width}`}>
         {header}
         {body}
         {clueRow && (
@@ -528,11 +545,11 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
         {bagOpen && <ClueBag items={items} clueIdx={clueIdx} found={found} onClose={() => setBagOpen(false)} />}
         {!hideNext && (
           <div className="fixed bottom-0 left-0 right-0 z-20">
-            <div className="max-w-[430px] mx-auto px-4 pb-4 pt-2 flex items-center gap-2 bg-gradient-to-t from-white via-white/90 to-transparent">
-              <button type="button" onClick={onPrev} aria-label="Back one line" className="w-12 h-12 rounded-xl border-2 border-slate-200 bg-white font-black text-slate-600">‹</button>
-              <button type="button" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'} data-sst-play className="w-12 h-12 rounded-xl border-2 border-slate-200 bg-white font-black text-slate-600">{playing ? '❚❚' : '▶'}</button>
+            <div className={`mx-auto px-3 sm:px-6 pb-3 sm:pb-5 pt-2 flex items-center gap-2 ${width} ${dark ? 'bg-gradient-to-t from-[#0E1724] via-[#0E1724]/95 to-transparent' : mode === 'story' ? 'bg-[#FEFEF6] border-t border-[#D5E0EC]' : 'bg-gradient-to-t from-white via-white/90 to-transparent'}`}>
+              <button type="button" onClick={onPrev} aria-label="Back one line" className={`w-12 h-12 rounded-[16px] font-black ${dark ? 'bg-[#0D1623] border border-white/10 text-slate-200' : 'bg-white border-2 border-[#CFCDC6] shadow-[0_2px_0_#CFCDC6] text-[#152238]'}`}>‹</button>
+              <button type="button" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'} data-sst-play className={`w-12 h-12 rounded-[16px] font-black ${dark ? 'bg-[#0D1623] border border-white/10 text-slate-200' : 'bg-white border-2 border-[#CFCDC6] shadow-[0_2px_0_#CFCDC6] text-[#152238]'}`}>{playing ? '❚❚' : '▶'}</button>
               <button type="button" onClick={onNext} disabled={busy} data-sst-next
-                className={`flex-1 h-12 rounded-xl font-black text-white uppercase tracking-wide transition-all ${phase === 'idle' || waitingAct ? 'bg-[#2463DC] shadow-[0_4px_0_0_#1747A6]' : 'bg-[#2463DC]/85'} ${busy ? 'opacity-60' : ''}`}>
+                className={`flex-1 h-12 rounded-[16px] font-black text-white text-lg italic uppercase tracking-wider bg-[#1F6FE5] hover:bg-[#185BC5] border-2 border-[#7CD3FF]/60 transition-all ${dark ? 'shadow-[0_4px_20px_rgba(31,111,229,0.45)]' : 'shadow-[0_4px_0_#1550B0]'} ${phase === 'idle' || waitingAct ? '' : 'opacity-90'} ${busy ? 'opacity-60' : ''}`}>
                 {nextLabel}
               </button>
             </div>
@@ -550,19 +567,41 @@ function LeaveNow({ go }) {
   return null;
 }
 
-function Line({ row, active }) {
+function Line({ row, active, board = false }) {
   const sp = row?.speaker;
-  if (isNarrator(sp)) {
+  const text = cardText(row);
+  if (board) {
+    // Board line: dark card with a round face, as on the Science board
     return (
-      <div className={`rounded-xl border-2 bg-[#FFF59B] px-3 py-2 ${active ? 'border-[#E8552D]' : 'border-[#EBCB2E] opacity-80'}`}>
-        <p className="text-[15px] font-bold text-[#14213D] leading-snug">{cardText(row)}</p>
+      <div className={`w-full bg-[#0A111A]/85 rounded-[16px] sm:rounded-[22px] p-2 sm:p-2.5 flex items-start gap-2 sm:gap-3 border ${active ? 'border-[#1F6FE5] shadow-[0_0_24px_rgba(31,111,229,0.32)]' : 'border-white/10 opacity-75'}`} data-sst-line={active ? 'active' : undefined}>
+        <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-[#182332] flex-shrink-0 ${active ? 'border-2 border-[#1F6FE5]' : 'border border-white/20'}`}>
+          <img src={getCharacterImage(sp || 'arpit sir', 'arpit_sir')} alt={sp || 'Teacher'} className="w-full h-full object-cover" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <span style={{ fontFamily: "'Nunito', sans-serif" }} className="block text-[11px] sm:text-xs font-black uppercase tracking-wider text-[#1F6FE5]">{sp || 'Arpit Sir'}</span>
+          <p style={{ fontFamily: FONT }} className="text-[15px] sm:text-[17px] md:text-[19px] font-medium leading-[1.32] text-white">{text}</p>
+        </div>
       </div>
     );
   }
+  if (isNarrator(sp)) {
+    // Story narration: the yellow caption card of the Science comic
+    return (
+      <div className={`w-full p-3.5 sm:p-4 md:p-5 rounded-[16px] sm:rounded-[18px] bg-[#FEF08A] border-2 border-[#EAB308] shadow-[0_3px_0_0_#CA8A04] transition-all ${active ? 'ring-2 ring-amber-400 -translate-y-0.5' : 'opacity-90'}`} data-sst-line={active ? 'active' : undefined}>
+        <p style={{ fontFamily: FONT }} className="text-[15px] sm:text-[18px] md:text-[19px] font-medium leading-[1.38] text-[#292524]">{text}</p>
+      </div>
+    );
+  }
+  // Story speech: white card with the speaker's face, as in the Science comic
   return (
-    <div className={`rounded-xl border-2 bg-white px-3 py-2 ${active ? 'border-[#E8552D] shadow-sm' : 'border-slate-200 opacity-80'}`} data-sst-line={active ? 'active' : undefined}>
-      <b className="block text-xs font-black uppercase tracking-wide" style={{ color: nameColour(sp) }}>{sp}</b>
-      <p className="text-[15px] font-bold text-[#14213D] leading-snug">{cardText(row)}</p>
+    <div className={`w-full flex items-center gap-2.5 sm:gap-[14px] p-2.5 sm:p-3.5 rounded-[16px] sm:rounded-[18px] bg-white border-2 transition-all ${active ? 'border-[#1F6FE5] shadow-[0_4px_16px_rgba(31,111,229,0.18)] -translate-y-0.5 ring-2 ring-[#7CD3FF]/50' : 'border-[#CFCDC6] opacity-90'}`} data-sst-line={active ? 'active' : undefined}>
+      <div className="flex-shrink-0 w-11 h-11 sm:w-16 sm:h-16 rounded-[12px] sm:rounded-[14px] overflow-hidden border border-[#CFCDC6]/70 bg-[#EEF4FB]">
+        <img src={getCharacterImage(sp, 'hoshi')} alt={sp} className="w-full h-full object-cover" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <span style={{ fontFamily: FONT, color: nameColour(sp) }} className="block text-[16px] sm:text-[22px] font-bold leading-tight">{sp}</span>
+        <p style={{ fontFamily: FONT }} className="text-[15px] sm:text-[18px] md:text-[19px] font-medium leading-[1.32] text-[#152238]">{text}</p>
+      </div>
     </div>
   );
 }
@@ -591,23 +630,23 @@ function BoardQuestion({ row, say, onRight, onDone }) {
   };
   return (
     <div className="fixed inset-x-0 bottom-0 z-30" data-sst-question>
-      <div className="max-w-[430px] mx-auto rounded-t-3xl bg-white border-t-4 border-[#A8481A] shadow-2xl p-4 pb-6">
-        <b className="block text-xs font-black uppercase text-[#A8481A]">{row.speaker || 'Arpit Sir'}</b>
-        <p className="text-base font-black text-[#14213D] mb-3">{cardText(row)}</p>
+      <div className="max-w-3xl mx-auto rounded-t-3xl bg-[#0E1A29] border-t-2 border-x border-[#1F6FE5]/50 shadow-[0_-8px_30px_rgba(0,0,0,0.6)] p-4 pb-6">
+        <b className="block text-xs font-black uppercase tracking-wider text-amber-300">⚡ Quick question · {row.speaker || 'Arpit Sir'}</b>
+        <p style={{ fontFamily: FONT }} className="text-[17px] font-medium text-white mb-3">{cardText(row)}</p>
         <div className="flex flex-col gap-2">
           {options.map((o) => {
             const isOff = off.has(o); const isRight = right === o;
             return (
               <button key={o} type="button" onClick={() => pick(o)} disabled={isOff || !!right}
-                className={`text-left rounded-xl border-2 px-3 py-2.5 font-bold ${isRight ? 'border-[#2DBE5C] bg-[#E9FBEF] text-[#0F5A2C]' : isOff ? 'border-[#D63A4C] bg-[#FDECEE] text-[#8C1524] opacity-70' : 'border-slate-200 bg-white text-[#14213D]'}`}>
+                className={`text-left rounded-xl border-2 px-3 py-2.5 font-bold ${isRight ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : isOff ? 'border-red-400/70 bg-red-500/15 text-red-200 opacity-70' : 'border-[#1E2E40] bg-[#121E2B] text-slate-100'}`}>
                 {o}
               </button>
             );
           })}
         </div>
-        {reply && <p className={`mt-3 text-sm font-bold ${right ? 'text-[#0F5A2C]' : 'text-[#8C1524]'}`}>{reply}</p>}
+        {reply && <p className={`mt-3 text-sm font-bold ${right ? 'text-emerald-300' : 'text-red-300'}`}>{reply}</p>}
         {right && (
-          <button type="button" onClick={onDone} className="mt-3 w-full h-12 rounded-xl bg-[#2463DC] text-white font-black uppercase shadow-[0_4px_0_0_#1747A6]">Continue</button>
+          <button type="button" onClick={onDone} className="mt-3 w-full h-12 rounded-[16px] bg-[#1F6FE5] border border-[#7CD3FF]/30 text-white font-black uppercase shadow-[0_4px_20px_rgba(31,111,229,0.45)]">Continue</button>
         )}
       </div>
     </div>
