@@ -81,6 +81,11 @@ const curriculumService = {
     cache.clear();
     return api.patch(`/api/curriculum/chapters/${id}/publish`, { isPublished });
   },
+  // Announced but not ready: listed with a "Coming soon" tag, closed for students
+  toggleChapterComingSoon(id, comingSoon) {
+    cache.clear();
+    return api.patch(`/api/curriculum/chapters/${id}/coming-soon`, { comingSoon });
+  },
   // Chapters an admin picked for the All Chapters "Young Explorers" space (any class)
   listYoungExplorers(board, subject, opts) {
     const passedOpts = passOpts(opts);

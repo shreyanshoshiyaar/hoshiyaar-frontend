@@ -62,9 +62,12 @@ export default function SstLanding({ isMobile = true }) {
   const open = (ch) => navigate(`/learn?chapterId=${encodeURIComponent(ch._id)}&world=sst`);
   const last = getLastLesson(user);
   const resume = last?.world === 'sst' ? last : null;
+  // Announced but not ready: listed with a Coming soon tag; only admins can open it
+  const soon = (ch) => Boolean(ch?.comingSoon) || !(Number(ch?.lessons) > 0);
   const heroAction = () => {
+    const first = chapters.find((c) => !soon(c));
     if (resume) navigate(resume.url);
-    else if (chapters[0]) open(chapters[0]);
+    else if (first) open(first);
   };
 
   return (
@@ -146,26 +149,37 @@ export default function SstLanding({ isMobile = true }) {
           </div>
         ) : (
           <div className={isMobile ? 'flex flex-col gap-3' : 'grid grid-cols-2 gap-4'}>
-            {chapters.map((ch, i) => (
+            {chapters.map((ch, i) => {
+              const later = soon(ch);
+              const closed = later && !isAdmin;
+              return (
               <button
                 key={ch._id}
                 type="button"
                 data-sst-chapter={ch._id}
-                onClick={() => open(ch)}
-                className="w-full flex items-center gap-3.5 rounded-[18px] bg-white px-4 py-3.5 text-left cursor-pointer ring-2 ring-[#2E1F0A]/80 shadow-[0_4px_0_0_rgba(46,31,10,0.8)] active:translate-y-[2px] active:shadow-[0_2px_0_0_rgba(46,31,10,0.8)]"
+                data-sst-coming-soon={later ? 'true' : undefined}
+                disabled={closed}
+                aria-disabled={closed || undefined}
+                onClick={() => { if (!closed) open(ch); }}
+                className={`w-full flex items-center gap-3.5 rounded-[18px] px-4 py-3.5 text-left ${closed
+                  ? 'bg-white/60 cursor-default border-2 border-dashed border-[#2E1F0A]/30'
+                  : 'bg-white cursor-pointer ring-2 ring-[#2E1F0A]/80 shadow-[0_4px_0_0_rgba(46,31,10,0.8)] active:translate-y-[2px] active:shadow-[0_2px_0_0_rgba(46,31,10,0.8)]'}`}
               >
-                <span className="w-12 h-12 shrink-0 rounded-[14px] bg-[#0E4B5A] text-[#F6CB1C] flex items-center justify-center text-[20px] font-black" aria-hidden="true">{numberOf(ch.title, i)}</span>
+                <span className={`w-12 h-12 shrink-0 rounded-[14px] flex items-center justify-center text-[20px] font-black ${later ? 'bg-[#0E4B5A]/25 text-white' : 'bg-[#0E4B5A] text-[#F6CB1C]'}`} aria-hidden="true">{numberOf(ch.title, i)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-bold text-[#14213D] leading-snug">{shortTitle(ch.title)}</span>
+                  <span className={`block text-[16px] font-bold leading-snug ${later ? 'text-[#14213D]/50' : 'text-[#14213D]'}`}>{shortTitle(ch.title)}</span>
                   <span className="mt-0.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#51606E]">
                     {isAdmin && ch.classLevel && <span>Class {classNumber(ch.classLevel) || ch.classLevel} ·</span>}
-                    <span>{ch.lessons || 0} levels</span>
+                    {later
+                      ? <span className="rounded-md bg-[#FFE9B8] px-1.5 py-0.5 text-[10.5px] font-black uppercase tracking-wide text-[#9A5B00]">Coming soon</span>
+                      : <span>{ch.lessons || 0} levels</span>}
                     {isAdmin && ch.isPublished === false && <span className="rounded-md bg-[#FFE14D] px-1.5 py-0.5 text-[10.5px] font-black text-[#5D4A12]">DRAFT</span>}
                   </span>
                 </span>
-                <span className="shrink-0 text-[22px] text-[#0E4B5A]" aria-hidden="true">›</span>
+                {!closed && <span className="shrink-0 text-[22px] text-[#0E4B5A]" aria-hidden="true">›</span>}
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

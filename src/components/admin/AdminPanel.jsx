@@ -541,6 +541,21 @@ const AdminPanel = () => {
 
   const [units, setUnits] = useState([]);
   
+  const handleToggleComingSoon = async () => {
+    const chap = chapters.find(c => c._id === selectedChapter);
+    if (!chap) return;
+    try {
+      setLoading(true);
+      const res = await curriculumService.toggleChapterComingSoon(selectedChapter, !chap.comingSoon);
+      setChapters(prev => prev.map(c => c._id === selectedChapter ? { ...c, comingSoon: Boolean(res.data.comingSoon) } : c));
+    } catch (err) {
+      setError('Failed to change Coming soon');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleTogglePublishChapter = async () => {
     if (!selectedChapter) return;
     const chap = chapters.find(c => c._id === selectedChapter);
@@ -792,6 +807,17 @@ const AdminPanel = () => {
                         className="text-xs text-indigo-600 hover:text-indigo-800 underline"
                       >
                         {chapters.find(c => c._id === selectedChapter).isPublished ? 'Unpublish' : 'Publish'}
+                      </button>
+                      {chapters.find(c => c._id === selectedChapter).comingSoon && (
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">Coming soon</span>
+                      )}
+                      <button
+                        data-admin-coming-soon
+                        onClick={handleToggleComingSoon}
+                        title="Coming soon: students see the chapter with a Coming soon tag but cannot open it"
+                        className="text-xs text-orange-600 hover:text-orange-800 underline"
+                      >
+                        {chapters.find(c => c._id === selectedChapter).comingSoon ? 'Make available' : 'Mark coming soon'}
                       </button>
                     </div>
                   )}
