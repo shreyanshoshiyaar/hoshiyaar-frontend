@@ -82,7 +82,9 @@ const BookIcon = () => (
 );
 
 // Phone: four small boxes in a 2 x 2 grid, so every world fits on one screen without scrolling
-const SmallDoor = ({ world, art: wideArt, artSmall, title, tag = 'World', cta, status, badge, onClick }) => {
+// small === 'row': the same tall box on a wide screen (four boxes in one row), with larger text
+const SmallDoor = ({ world, art: wideArt, artSmall, title, tag = 'World', cta, status, badge, onClick, small }) => {
+  const big = small === 'row';
   const f = FALLBACK[world];
   const art = artSmall || wideArt;
   return (
@@ -90,7 +92,7 @@ const SmallDoor = ({ world, art: wideArt, artSmall, title, tag = 'World', cta, s
       type="button"
       onClick={onClick}
       data-door={world}
-      className="group relative w-full aspect-[4/5] [@media(max-height:720px)]:aspect-square overflow-hidden rounded-[20px] text-left text-white cursor-pointer transition-transform duration-300 ease-out active:scale-[0.97] ring-2 ring-white/80 shadow-[0_10px_22px_-10px_rgba(15,27,61,0.45)]"
+      className={`group relative w-full aspect-[4/5] ${big ? 'rounded-[24px] hover:-translate-y-1' : '[@media(max-height:720px)]:aspect-square rounded-[20px]'} overflow-hidden text-left text-white cursor-pointer transition-transform duration-300 ease-out active:scale-[0.97] ring-2 ring-white/80 shadow-[0_10px_22px_-10px_rgba(15,27,61,0.45)]`}
       style={{ background: f.bg }}
     >
       {art
@@ -98,24 +100,24 @@ const SmallDoor = ({ world, art: wideArt, artSmall, title, tag = 'World', cta, s
         : f.Art ? <f.Art className="pointer-events-none absolute inset-0 w-full h-full" />
         : <img src={f.src} alt="" aria-hidden="true" className={`pointer-events-none absolute ${f.img} max-w-none`} decoding="async" />}
       <span className="pointer-events-none absolute inset-0" style={{ background: art ? ART_SCRIM : f.scrim }} aria-hidden="true" />
-      {badge && <span className="absolute right-2 top-2 rounded-md bg-[#FFD84D] px-1.5 py-0.5 text-[10px] font-black text-[#3D2A00] shadow-[0_2px_6px_rgba(0,0,0,0.2)]">{badge}</span>}
-      <div className="absolute left-3 top-2.5" style={{ textShadow: TEXT_SHADOW }}>
-        <p className="text-[24px] font-black uppercase leading-[0.95] tracking-[0.02em]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>{title}</p>
-        <span className="mt-0.5 block text-[9.5px] font-bold uppercase tracking-[0.3em]" aria-hidden="true">{tag}</span>
+      {badge && <span className={`absolute ${big ? 'right-3 top-3 px-2 py-1 text-[12px]' : 'right-2 top-2 px-1.5 py-0.5 text-[10px]'} rounded-md bg-[#FFD84D] font-black text-[#3D2A00] shadow-[0_2px_6px_rgba(0,0,0,0.2)]`}>{badge}</span>}
+      <div className={`absolute ${big ? 'left-5 top-4' : 'left-3 top-2.5'}`} style={{ textShadow: TEXT_SHADOW }}>
+        <p className={`${big ? 'text-[40px]' : 'text-[24px]'} font-black uppercase leading-[0.95] tracking-[0.02em]`} style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>{title}</p>
+        <span className={`mt-0.5 block ${big ? 'text-[12px]' : 'text-[9.5px]'} font-bold uppercase tracking-[0.3em]`} aria-hidden="true">{tag}</span>
       </div>
-      <div className="absolute left-1.5 right-1.5 bottom-1.5 rounded-[14px] bg-[#0B1023]/50 backdrop-blur-md ring-1 ring-white/15 p-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.25)]">
+      <div className={`absolute ${big ? 'left-2.5 right-2.5 bottom-2.5 p-2.5 rounded-[16px]' : 'left-1.5 right-1.5 bottom-1.5 p-1.5 rounded-[14px]'} bg-[#0B1023]/50 backdrop-blur-md ring-1 ring-white/15 shadow-[0_6px_18px_rgba(0,0,0,0.25)]`}>
         {status?.text && (
           status.tone === 'warn' ? (
             <span className="mb-1 flex max-w-full items-center gap-1 rounded-full bg-[#FDE68A] px-1.5 py-0.5 text-[10px] font-bold text-[#78350F]">
               {status.icon && <StatusIcon name={status.icon} className="w-[10px] h-[10px]" />}<span className="truncate">{status.text}</span>
             </span>
           ) : (
-            <span className="mb-1 flex items-center gap-1 px-0.5 text-[11px] font-bold text-white">
+            <span className={`mb-1 flex items-center gap-1 px-0.5 ${big ? 'text-[14px]' : 'text-[11px]'} font-bold text-white`}>
               {status.icon && <StatusIcon name={status.icon} className="w-[11px] h-[11px]" />}<span className="truncate">{status.text}</span>
             </span>
           )
         )}
-        <span className="flex w-full items-center justify-between gap-1 rounded-[11px] bg-white pl-2.5 pr-1 py-1 text-[13px] font-bold text-[#1E1B4B] shadow-[0_2px_8px_rgba(0,0,0,0.2)]">
+        <span className={`flex w-full items-center justify-between gap-1 rounded-[11px] bg-white ${big ? 'pl-3.5 pr-1.5 py-1.5 text-[16px]' : 'pl-2.5 pr-1 py-1 text-[13px]'} font-bold text-[#1E1B4B] shadow-[0_2px_8px_rgba(0,0,0,0.2)]`}>
           <span className="truncate">{cta}</span> <PlayIcon />
         </span>
       </div>
@@ -294,7 +296,14 @@ export default function WorldHome({
   const all = { science: scienceDoor, gita: gitaDoor, sst: sstDoor };
   const doors = [lastWorld, ...['science', 'sst', 'gita'].filter((w) => w !== lastWorld)].map((w) => all[w]).filter(Boolean);
   const boxes = doors.length + (exam.visible ? 1 : 0);
+  const [wideScreen, setWideScreen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1100);
+  useEffect(() => {
+    const on = () => setWideScreen(window.innerWidth >= 1100);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
   // Phone with 3 or more boxes: small 2 x 2 boxes so all of them fit on one screen
+  const rowDoors = !isMobile && boxes === 4 && wideScreen; // computer with four boxes: one row of four tall boxes
   const smallDoors = isMobile && boxes === 4; // phone with four boxes: a 2 x 2 grid so all four fit on one screen
 
   // Page background: ONE picture (1080 x 2340) with a plain band in the middle. Its top part (rows 0-1170) is pinned
@@ -329,7 +338,7 @@ export default function WorldHome({
       <div className="relative">
       <HeaderBar stars={stars} myRank={myRank} myStreak={myStreak} centered />
       {/* Desktop: Science, Gita and Exam side by side in one row (wider page so each card keeps its phone size) */}
-      <div className={isMobile ? 'px-4' : `${boxes === 3 ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4`}>
+      <div className={isMobile ? 'px-4' : `${rowDoors ? 'max-w-7xl' : boxes === 3 ? 'max-w-6xl' : 'max-w-4xl'} mx-auto px-4`}>
         <div className="mt-4 mb-4 px-1 flex items-start gap-1">
           <div>
             {firstName && <p className="text-[17px] font-semibold text-[#1E2A4A]">Hi {firstName},</p>}
@@ -337,9 +346,9 @@ export default function WorldHome({
           </div>
         </div>
         {/* Desktop: three boxes in a row, or four as a 2 x 2 grid */}
-        <div className={isMobile ? (smallDoors ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-4') : `grid grid-cols-2 ${boxes === 3 ? 'lg:grid-cols-3' : ''} gap-5`}>
-          {doors.map((d, i) => React.cloneElement(d, { small: smallDoors, key: d.key ?? d.props.world ?? i }))}
-          {exam.visible && <ExamCard small={smallDoors} art={art.exam} artSmall={art.examMobile || BUILT_IN.examMobile} last={exam.last} onClick={() => navigate('/exam')} />}
+        <div className={isMobile ? (smallDoors ? 'grid grid-cols-2 gap-3' : 'flex flex-col gap-4') : (rowDoors ? 'grid grid-cols-4 gap-5' : `grid grid-cols-2 ${boxes === 3 ? 'lg:grid-cols-3' : ''} gap-5`)}>
+          {doors.map((d, i) => React.cloneElement(d, { small: rowDoors ? 'row' : smallDoors, key: d.key ?? d.props.world ?? i }))}
+          {exam.visible && <ExamCard small={rowDoors ? 'row' : smallDoors} art={art.exam} artSmall={art.examMobile || BUILT_IN.examMobile} last={exam.last} onClick={() => navigate('/exam')} />}
         </div>
         <ShareRow onClick={onShare} />
       </div>
