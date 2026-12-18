@@ -112,6 +112,15 @@ export default function UserPaymentsPanel({ userId }) {
         >
           {busy === 'grant_gita' ? 'Giving…' : 'Give all Gita chapters'}
         </button>
+        <button
+          className={`${btn} bg-cyan-50 border-cyan-300 text-cyan-900`}
+          data-admin-grant-sst
+          disabled={Boolean(busy) || !(days >= 1 && days <= 3650)}
+          onClick={() => act('grant_sst', `Give this student the SST Pass for ${days} days?`,
+            () => paymentService.grantPro(userId, days, 'sst'), `Gave the SST Pass for ${days} days.`)}
+        >
+          {busy === 'grant_sst' ? 'Giving…' : 'Give SST Pass'}
+        </button>
         {pass.active && (
           <button
             className={`${btn} bg-white border-rose-200 text-rose-700`}

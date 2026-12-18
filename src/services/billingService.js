@@ -11,7 +11,9 @@ export const GITA_PRODUCT_ID = 'hoshiyaar_gita_chapter';
 const PENDING_CHAPTER = 'hy_gita_buying_chapter';
 const pendingChapter = () => { try { return localStorage.getItem(PENDING_CHAPTER) || ''; } catch (_) { return ''; } };
 const setPendingChapter = (id) => { try { if (id) localStorage.setItem(PENDING_CHAPTER, id); else localStorage.removeItem(PENDING_CHAPTER); } catch (_) {} };
-const PRODUCT_IDS = [PASS_PRODUCT_ID, GITA_PRODUCT_ID];
+// The SST Pass: every SST chapter for 6 months (a third one-time product in Play Console)
+export const SST_PRODUCT_ID = 'hoshiyaar_sst_pass_6m';
+const PRODUCT_IDS = [PASS_PRODUCT_ID, GITA_PRODUCT_ID, SST_PRODUCT_ID];
 const isGita = (productId) => productId === GITA_PRODUCT_ID;
 
 const isNativeAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -114,7 +116,7 @@ export async function buyPassWithPlay(userId, { offerToken = '', onProcessing, p
     // Paid earlier but never verified (e.g. the app closed): hand that purchase to the server now
     if (code === 'ITEM_ALREADY_OWNED') {
       return (await recoverPlayPurchases())
-        ? { status: 'success', message: isGita(productId) ? 'Chapter unlocked. Enjoy every shloka!' : 'Your 6-month pass is active. Enjoy every lesson!' }
+        ? { status: 'success', message: isGita(productId) ? 'Chapter unlocked. Enjoy every shloka!' : productId === SST_PRODUCT_ID ? 'Your SST Pass is active. Enjoy every SST lesson!' : 'Your 6-month pass is active. Enjoy every lesson!' }
         : { status: 'pending', message: 'We found an earlier payment and are confirming it. Please reopen the app in a minute.' };
     }
     if (/pending/i.test(msg)) {

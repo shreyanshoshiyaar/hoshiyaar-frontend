@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useWorlds } from '../../hooks/useWorlds.js';
 import { setLastWorld, getLastLesson } from '../../utils/world.js';
 import { contentClass } from '../../utils/classLevel.js';
+import { useAccess } from '../../context/AccessContext.jsx';
+import PaywallModal from '../features/Subscription/PaywallModal.jsx';
 
 // "Class 6" / "6" -> "6"; class 1-5 students see class 6 content.
 const classNumber = (v) => String(contentClass(String(v ?? '').trim()) ?? '').replace(/\D/g, '');
@@ -39,6 +41,12 @@ export default function SstLanding({ isMobile = true }) {
   const { sstChapters, loading } = useWorlds();
   const isAdmin = user?.role === 'admin';
   const myClass = classNumber(user?.classLevel || '');
+  const { access, refresh } = useAccess();
+  const [buying, setBuying] = useState(false);
+  const sst = access?.sst || null;
+  // Bought (admins and a switched-off paywall see everything open, but have not bought it)
+  const passEnd = sst?.passExpiresAt && new Date(sst.passExpiresAt) > new Date() ? new Date(sst.passExpiresAt) : null;
+  const showPass = Boolean(sst) && !isAdmin && access?.state !== 'open';
 
   useEffect(() => { setLastWorld('sst', user); }, [user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -82,6 +90,34 @@ export default function SstLanding({ isMobile = true }) {
           )}
         </div>
 
+        {/* SST Pass: the first lessons are free, one pass opens every SST chapter */}
+        {showPass && chapters.length > 0 && (
+          passEnd ? (
+            <div data-sst-pass="active" className="mt-4 flex items-center gap-3 rounded-[18px] bg-[#E9FBEF] px-4 py-3 ring-2 ring-[#2DBE5C]">
+              <span className="w-10 h-10 shrink-0 rounded-full bg-[#2DBE5C] text-white flex items-center justify-center text-[20px] font-black" aria-hidden="true">✓</span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-black text-[#14532D]">SST Pass active</span>
+                <span className="block text-[13px] font-semibold text-[#166534]">Every SST lesson is open till {passEnd.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              </span>
+            </div>
+          ) : (
+            <div data-sst-pass="offer" className="mt-4 rounded-[18px] bg-gradient-to-br from-[#06303A] via-[#0E4B5A] to-[#13697D] px-4 py-4 ring-2 ring-[#2E1F0A] shadow-[0_4px_0_0_rgba(46,31,10,0.8)]">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#F6CB1C]">SST Pass</p>
+              <p className="mt-1 text-[17px] font-black text-white leading-snug">
+                {Number(sst.freeLessons) > 0 ? `Your first ${sst.freeLessons} lessons are free. ` : ''}Unlock every SST chapter for 6 months.
+              </p>
+              <button
+                type="button"
+                data-sst-pass-buy
+                onClick={() => setBuying(true)}
+                className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-[#FFE14D] py-3 text-[16px] font-black text-[#2E1F0A] ring-2 ring-[#2E1F0A] shadow-[0_4px_0_0_#2E1F0A] active:translate-y-[2px] active:shadow-[0_2px_0_0_#2E1F0A] cursor-pointer"
+              >
+                Unlock SST Pass{Number(sst.originalPrice) > Number(sst.price) && <s className="font-bold opacity-60">₹{sst.originalPrice}</s>} ₹{sst.price ?? 99}
+              </button>
+            </div>
+          )
+        )}
+
         {/* Chapters */}
         <h2 className="mt-6 mb-2 px-1 text-[20px] font-black text-[#0E4B5A]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>
           {myClass && !isAdmin ? `Class ${myClass} chapters` : 'Chapters'}
@@ -117,6 +153,7 @@ export default function SstLanding({ isMobile = true }) {
           </div>
         )}
       </div>
+      <PaywallModal isOpen={buying} world="sst" onClose={() => setBuying(false)} onSuccess={() => { setBuying(false); refresh(); }} />
     </div>
   );
 }

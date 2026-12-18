@@ -462,6 +462,8 @@ const LearnDashboard = ({ onboardingData }) => {
   // Paywall & Subscription State
   const [userSubStatus, setUserSubStatus] = useState(null);
   const [showPaywallModal, setShowPaywallModal] = useState(false);
+  // Which pass the pop-up sells: 'science' (Pro) or 'sst' (the SST Pass)
+  const [paywallWorld, setPaywallWorld] = useState('science');
   const [selectedPaywallModule, setSelectedPaywallModule] = useState(null);
   const [showPurchasedModal, setShowPurchasedModal] = useState(false);
   const [showProgressionWarning, setShowProgressionWarning] = useState(false);
@@ -599,6 +601,8 @@ const LearnDashboard = ({ onboardingData }) => {
     // Gita: each chapter is bought on its own
     if (mod.accessGita) return Boolean(access) && access.state !== 'open' && !access?.gita?.hasPass &&
       !(access?.gita?.ownedChapters || []).includes(String(mod.chapterId?._id || mod.chapterId || ''));
+    // SST: one SST Pass opens every SST chapter
+    if (mod.accessSst) return Boolean(access) && access.state !== 'open' && !access?.sst?.hasPass;
     if (mod.accessPro) return Boolean(access) && access.state !== 'pass' && access.state !== 'open';
     return Boolean(access?.locked);
   };
@@ -2974,6 +2978,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                     navigate(cid ? `/gita-pro?chapter=${encodeURIComponent(cid)}&buy=1` : '/gita-pro');
                                     return;
                                   }
+                                  setPaywallWorld(mod?.accessSst ? 'sst' : 'science');
                                   setShowPaywallModal(true);
                                   return;
                                 }
@@ -3956,7 +3961,8 @@ const LearnDashboard = ({ onboardingData }) => {
         {showPaywallModal && (
           <PaywallModal
             isOpen={showPaywallModal}
-            onClose={() => setShowPaywallModal(false)}
+            world={paywallWorld}
+            onClose={() => { setShowPaywallModal(false); setPaywallWorld('science'); }}
             onSuccess={() => {
               setShowPaywallModal(false);
               fetchUserSubStatus();
