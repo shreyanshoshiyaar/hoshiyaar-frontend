@@ -24,6 +24,7 @@ const nameColour = (s) => NAME_COLOUR[String(s || '').trim().toLowerCase()] || '
 // Look and sizes follow the SS V2 developer pack (prototype and theme.css)
 const FONT = 'Fredoka, "Baloo 2", "Trebuchet MS", sans-serif';
 const face = (s) => getCharacterImage(isNarrator(s) ? 'hoshi' : s, 'hoshi');
+const mmss = (sec) => { const t = Math.max(0, Math.floor(sec || 0)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const ty = (it) => String(it?.type || '').toLowerCase();
 const isNarrator = (s) => !s || /^narrat/i.test(String(s).trim());
 
@@ -147,6 +148,25 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
   const [replay, setReplay] = useState(0);
   const [exitOpen, setExitOpen] = useState(false);
   const tok = useRef(0);
+  const audioRef = useRef(null);
+  const [speed, setSpeed] = useState(1);
+  const speedRef = useRef(1);
+  const [clock, setClock] = useState({ cur: 0, dur: 0 });
+  const [barSmall, setBarSmall] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const a = audioRef.current;
+      if (!a) return;
+      const dur = Number.isFinite(a.duration) ? a.duration : 0;
+      setClock((c) => (Math.floor(c.cur) === Math.floor(a.currentTime || 0) && Math.floor(c.dur) === Math.floor(dur) ? c : { cur: a.currentTime || 0, dur }));
+    }, 250);
+    return () => clearInterval(t);
+  }, []);
+  const toggleSpeed = () => {
+    const n = speed === 1 ? 1.15 : speed === 1.15 ? 1.25 : speed === 1.25 ? 0.9 : 1;
+    setSpeed(n); speedRef.current = n;
+    if (audioRef.current) { try { audioRef.current.playbackRate = n; } catch { /* ignore */ } }
+  };
 
   // keep the URL on the card being played, so leaving and coming back resumes here
   useEffect(() => {
@@ -175,7 +195,12 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     };
     const guard = setTimeout(fin, readingMs(s) + 15000);
     if (!s) { setTimeout(fin, 250); return; }
-    playTtsAudio(s, isNarrator(speaker) ? 'Narrator' : speaker, fin);
+    const a = playTtsAudio(s, isNarrator(speaker) ? 'Narrator' : speaker, fin);
+    if (a) {
+      try { a.defaultPlaybackRate = speedRef.current; a.playbackRate = speedRef.current; } catch { /* ignore */ }
+      audioRef.current = a;
+      setClock({ cur: 0, dur: 0 });
+    }
   }, []);
   useEffect(() => () => hush(), [hush]);
   useEffect(() => {
@@ -391,7 +416,6 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
   };
 
   let body = null;
-  let pageProgress = { at: 0, of: 0 };
   let onForward = null;
   if (mode === 'story') {
     let picRow = null; let title = '';
@@ -403,9 +427,6 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     }
     const lines = [];
     for (let j = headIdx; j <= pos && j < seg.end; j += 1) if (ty(items[j]) === 'story') lines.push([j, items[j]]);
-    let pageTotal = 0;
-    for (let j = headIdx; j < seg.end && (j === headIdx || !headKind(items[j])); j += 1) if (ty(items[j]) === 'story') pageTotal += 1;
-    pageProgress = { at: lines.length, of: Math.max(pageTotal, lines.length) };
     body = (
       <div className="flex-1 flex flex-col gap-3 px-3 pt-1 pb-44 bg-[#FCFEF2]" data-sst-story>
         {title && <h2 className="text-center text-[19px] font-semibold text-[#14213D] pt-1" style={{ fontFamily: FONT }}>{title}</h2>}
@@ -566,28 +587,64 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
         {bagOpen && <ClueBag items={items} clueIdx={clueIdx} found={found} onClose={() => setBagOpen(false)} />}
         {!hideNext && mode === 'story' && (
           <div className="fixed bottom-0 left-0 right-0 z-20">
-            <div className="max-w-[430px] mx-auto bg-[#FCFEF2] pb-3">
-              <div className="flex gap-2.5 px-3.5 pt-2.5">
-                <div className="flex-1 flex items-center gap-[9px] border-2 border-[#DAD9CE] border-b-4 rounded-[17px] px-[11px] py-[7px] bg-white text-[14px] font-bold">
-                  <button type="button" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'} data-sst-play className="w-[42px] h-[42px] rounded-full bg-[#F0A21E] grid place-items-center shrink-0">
-                    {playing
-                      ? <svg viewBox="0 0 24 24" className="w-[18px] fill-white"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
-                      : <svg viewBox="0 0 24 24" className="w-[18px] fill-white"><path d="M8 5v14l11-7z" /></svg>}
-                  </button>
-                  <span className="text-[#14213D] tabular-nums">{pageProgress.at}</span>
-                  <div className="flex-1 h-[5px] rounded bg-[#E1E8F0] overflow-hidden"><i className="block h-full bg-[#2463DC]" style={{ width: `${pageProgress.of ? (pageProgress.at / pageProgress.of) * 100 : 0}%` }} /></div>
-                  <span className="text-[#14213D] tabular-nums">{pageProgress.of}</span>
-                </div>
-                <button type="button" onClick={onPrev} aria-label="Back one line" className="w-[54px] border-2 border-[#DAD9CE] border-b-4 rounded-[17px] bg-white grid place-items-center text-[#14213D]">
-                  <svg viewBox="0 0 24 24" className="w-[22px] stroke-current fill-none" strokeWidth="2.6" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+            {/* Same player and Continue as the Science comic page */}
+            <div className="max-w-[430px] mx-auto bg-[#FEFEF6] px-3 pt-2 pb-3 border-t border-[#D5E0EC] flex flex-col gap-2">
+              <div className="flex items-center gap-2 w-full">
+                {!barSmall ? (
+                  <div className="flex-1 min-w-0 bg-white rounded-[18px] border-2 border-[#CFCDC6] shadow-[0_2px_0_#CFCDC6] p-1.5 flex items-center justify-between gap-1.5">
+                    <button type="button" onClick={togglePlay} aria-label={playing ? 'Stop audio' : 'Play audio'} data-sst-play
+                      className={`w-9 h-9 rounded-full text-white flex items-center justify-center shadow-md active:scale-95 transition-all flex-shrink-0 ${playing ? 'bg-amber-500 hover:bg-amber-600' : 'bg-[#1F6FE5] hover:bg-[#185BC5]'}`}>
+                      {playing
+                        ? <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+                        : <svg className="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>}
+                    </button>
+                    <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                      <span className="text-[10px] font-bold text-[#152238] font-mono flex-shrink-0">{mmss(clock.cur)}</span>
+                      <div className="flex-1 h-1.5 bg-[#EEF4FB] rounded-full overflow-hidden relative">
+                        <div className="h-full bg-[#1F6FE5] rounded-full transition-all relative" style={{ width: `${clock.dur ? Math.min(100, (clock.cur / clock.dur) * 100) : 0}%` }}>
+                          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white border-2 border-[#1F6FE5] rounded-full shadow" />
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold text-[#4A5B74] font-mono flex-shrink-0">{mmss(clock.dur)}</span>
+                    </div>
+                    <button type="button" onClick={toggleSpeed} style={{ fontFamily: "'Nunito', sans-serif" }}
+                      className="bg-[#1F6FE5] hover:bg-[#1550B0] active:scale-95 text-white font-bold text-[10px] px-2 py-1 rounded-[8px] border border-[#1550B0] shadow-sm flex-shrink-0">
+                      {speed}x
+                    </button>
+                    <button type="button" onClick={() => setBarSmall(true)} aria-label="Minimize audio player"
+                      className="w-7 h-7 rounded-full hover:bg-[#EEF4FB] active:scale-95 text-[#4A5B74] flex items-center justify-center flex-shrink-0">
+                      <svg className="w-3.5 h-3.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex-1 min-w-0 bg-white rounded-[18px] border-2 border-[#CFCDC6] shadow-[0_2px_0_#CFCDC6] p-1.5 px-3 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <button type="button" onClick={togglePlay} aria-label={playing ? 'Stop audio' : 'Play audio'} data-sst-play
+                        className={`w-8 h-8 rounded-full text-white flex items-center justify-center shadow-md active:scale-95 flex-shrink-0 ${playing ? 'bg-amber-500' : 'bg-[#1F6FE5]'}`}>
+                        {playing
+                          ? <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" /><rect x="14" y="5" width="4" height="14" rx="1.5" /></svg>
+                          : <svg className="w-3.5 h-3.5 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>}
+                      </button>
+                      <span style={{ fontFamily: "'Nunito', sans-serif" }} className="text-[11px] font-bold text-[#152238] truncate">{playing ? 'Playing...' : 'Story Audio'}</span>
+                    </div>
+                    <button type="button" onClick={() => setBarSmall(false)} aria-label="Expand audio player" style={{ fontFamily: "'Nunito', sans-serif" }}
+                      className="bg-[#EEF4FB] hover:bg-slate-200 text-[#152238] text-[10px] font-bold px-2 py-1 rounded-md flex items-center gap-1 flex-shrink-0">
+                      <span>Expand</span>
+                      <svg className="w-3 h-3 stroke-[3]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" /></svg>
+                    </button>
+                  </div>
+                )}
+                <button type="button" onClick={() => window.scrollBy({ top: 220, behavior: 'smooth' })} aria-label="Scroll down"
+                  className="w-[46px] h-[46px] bg-white hover:bg-[#EEF4FB] active:translate-y-[1px] active:shadow-none rounded-[16px] border-2 border-[#CFCDC6] shadow-[0_2px_0_#CFCDC6] flex items-center justify-center text-[#152238] flex-shrink-0">
+                  <svg className="w-4 h-4 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M7 8l5 5 5-5M7 13l5 5 5-5" /></svg>
                 </button>
               </div>
-              <div className="px-3.5 pt-2.5">
-                <button type="button" onClick={onNext} disabled={busy} data-sst-next
-                  className={`w-full h-[52px] rounded-[16px] bg-[#2463DC] text-white text-[17px] font-extrabold uppercase tracking-wide shadow-[0_4px_0_#1747A6] active:translate-y-[2px] active:shadow-[0_2px_0_#1747A6] ${busy ? 'opacity-60' : ''}`}>
-                  → {nextLabel === 'Next' ? 'Continue' : nextLabel}
-                </button>
-              </div>
+              <button type="button" onClick={onNext} disabled={busy} data-sst-next style={{ fontFamily: "'Barlow Condensed', Impact, sans-serif" }}
+                className={`w-full relative py-3 px-4 rounded-[16px] bg-[#1F6FE5] hover:bg-[#185BC5] active:bg-[#1550B0] active:translate-y-[1px] transition-transform shadow-[0_4px_0_#1550B0] border-2 border-[#7CD3FF]/60 flex items-center justify-center ${busy ? 'opacity-60' : ''}`}>
+                <span className="text-white text-xl font-black italic tracking-wider uppercase drop-shadow-sm flex items-center justify-center gap-2">
+                  <span>➔</span><span>CONTINUE</span>
+                </span>
+              </button>
             </div>
           </div>
         )}
