@@ -13,7 +13,8 @@ const reduceMotion = () => {
 const mix = (from, to, u) => {
   const out = { ...to };
   for (const k of Object.keys(to)) {
-    const a = from?.[k];
+    // A value that wasn't set yet counts as 0 (as in the pack's prototype), so it slides in instead of jumping
+    const a = from?.[k] == null ? 0 : from[k];
     const b = to[k];
     if (typeof a === 'number' && typeof b === 'number' && !stepKeys().includes(k)) out[k] = a + (b - a) * u;
   }

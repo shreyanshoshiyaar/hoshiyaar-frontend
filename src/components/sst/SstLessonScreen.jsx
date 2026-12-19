@@ -503,7 +503,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
           <div data-sst-pinned className="relative mx-auto rounded-[20px] overflow-hidden border-4 border-[#2E1F0A] bg-white shadow-[0_5px_0_#0b3a4640] flex-none"
             style={{ width: `min(calc(100% - 24px), max(240px, calc((100dvh - 430px) * ${viewRatio(view)})))` }}>
             <div className="relative" style={{ aspectRatio: String(viewRatio(view)) }}>
-              <SstScene scene={ij.scene} state={boardState} view={view} durationMs={slide ? 0 : dur} fallback={items[stepIdx]?.imageUrl || ''} />
+              <SstScene key={`step-${stepIdx}`} scene={ij.scene} state={boardState} view={view} durationMs={slide ? 0 : dur} fallback={items[stepIdx]?.imageUrl || ''} />
               {bag}
               {waitingAct && act.kind === 'touch' && (
                 <button type="button" onClick={doAction} aria-label="Touch here" data-sst-touch
