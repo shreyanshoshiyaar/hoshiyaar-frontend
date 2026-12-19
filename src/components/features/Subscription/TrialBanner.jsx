@@ -60,11 +60,11 @@ const Stopwatch = ({ className = '' }) => (
 export const sstView = (a) => {
   const s = a?.sst;
   if (!a || !s || a.state === 'open') return a ? { state: 'open' } : null;
-  const plan = { amount: s.price, discountedFrom: s.originalPrice, durationDays: s.durationDays };
+  const plan = { amount: s.price, discountedFrom: s.originalPrice, durationDays: s.durationDays, offerEndsAt: s.offerEndsAt };
   if (s.passExpiresAt && new Date(s.passExpiresAt) > new Date()) return { state: 'pass', passExpiresAt: s.passExpiresAt, plan };
   if (s.hasPass || !s.trialState || s.trialState === 'off') return { state: 'open' };
   return {
-    state: s.trialState, trialEndsAt: s.trialEndsAt, trialHours: s.trialHours, trialLessonLimit: s.trialLessonLimit,
+    state: s.trialState, trialEndsAt: s.trialEndsAt, trialHoldMs: s.trialHoldMs, trialClockAt: s.trialClockAt, trialHours: s.trialHours, trialLessonLimit: s.trialLessonLimit,
     lessonsUsed: s.trialLessonsUsed, lessonLimit: s.trialLessonLimit, trialEndReason: s.trialEndReason, isGuest: a.isGuest, plan,
   };
 };

@@ -67,15 +67,18 @@ export default function OfferTag({ variant = 'strip', rounded = false, className
   const now = useServerNow();
   // Gita: the same offer end time (Admin → Payments), for a Gita chapter, to learners without every chapter open
   const gita = world === 'gita';
+  // SST: the SST Pass, on the same offer end time as Science (Admin → Payments)
+  const sst = world === 'sst';
+  const own = gita ? access?.gita : sst ? access?.sst : null;
   // Gita has its own offer end time (Admin → Payments → Gita world), separate from Science's
-  const endsMs = gita ? (access?.gita?.offerEndsAt ? new Date(access.gita.offerEndsAt).getTime() || 0 : 0) : offerEndsAtMs(access);
-  if (gita ? (!access?.gita || access.gita.hasPass || !(endsMs > now)) : !offerRunning(access, now)) return null;
+  const endsMs = own ? (own.offerEndsAt ? new Date(own.offerEndsAt).getTime() || 0 : 0) : offerEndsAtMs(access);
+  if (own || gita || sst ? (!own || own.hasPass || access?.state === 'open' || !(endsMs > now)) : !offerRunning(access, now)) return null;
 
   const msLeft = endsMs - now;
   const lastDay = msLeft < 24 * 3600 * 1000;
-  const price = gita ? (Number(access.gita.price) || 99) : (Number(access?.plan?.amount) || 99);
-  const was = gita ? (Number(access.gita.originalPrice) || 0) : (Number(access?.plan?.discountedFrom) || 0);
-  const proName = gita ? 'A Gita chapter' : 'Pro';
+  const price = own ? (Number(own.price) || 99) : (Number(access?.plan?.amount) || 99);
+  const was = own ? (Number(own.originalPrice) || 0) : (Number(access?.plan?.discountedFrom) || 0);
+  const proName = gita ? 'A Gita chapter' : sst ? 'SST Pass' : 'Pro';
 
   if (variant === 'plan') {
     return (
@@ -92,7 +95,7 @@ export default function OfferTag({ variant = 'strip', rounded = false, className
   return (
     <button
       type="button"
-      onClick={() => navigate(gita ? '/gita-pro' : '/subscription?offer=1')}
+      onClick={() => navigate(gita ? '/gita-pro' : sst ? '/sst-pro' : '/subscription?offer=1')}
       className={`relative w-full overflow-hidden bg-gradient-to-r from-[#FDE68A] via-[#FCD34D] to-[#F59E0B] text-[#3B0764] cursor-pointer active:brightness-95 ${rounded ? 'rounded-2xl border border-[#F59E0B]/60 shadow-[0_6px_16px_rgba(245,158,11,0.3)]' : 'border-b border-[#D97706]/40 shadow-[0_2px_8px_rgba(180,83,9,0.2)]'} ${lastDay && rounded ? 'hy-offer-urgent' : ''} ${className}`}
       role="timer"
       aria-label={`Limited time offer: ${proName} for ₹${price}, ends in ${offerClock(msLeft)}`}

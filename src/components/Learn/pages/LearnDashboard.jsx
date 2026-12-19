@@ -2203,7 +2203,10 @@ const LearnDashboard = ({ onboardingData }) => {
   const popupWorld = activeTab === 'gita' || inGitaChapter ? 'gita' : 'science';
   const desktopBars = !isMobileLayout ? (
     inSstChapter ? (
-    <div className="empty:hidden"><TrialTimerBar world="sst" className="h-full flex flex-col justify-center" /></div>
+    <div className="grid grid-cols-1 xl:grid-cols-2 xl:[&:has(>:only-child)]:grid-cols-1 empty:hidden">
+      <OfferTag world="sst" className="h-full" />
+      <TrialTimerBar world="sst" className="h-full flex flex-col justify-center" />
+    </div>
     ) : inGitaChapter ? (
     <div className="grid grid-cols-1 xl:grid-cols-2 xl:[&:has(>:only-child)]:grid-cols-1 empty:hidden">
       <OfferTag world="gita" className="h-full" />
@@ -2577,6 +2580,7 @@ const LearnDashboard = ({ onboardingData }) => {
             {isMobileLayout && inGitaChapter && <GitaFreeBar className="relative shrink-0 z-[120]" />}
             {isMobileLayout && !inGitaChapter && !inSstChapter && <OfferTag className="shrink-0 z-[121]" />}
             {isMobileLayout && !inGitaChapter && !inSstChapter && <TrialTimerBar className="relative shrink-0 z-[120]" />}
+            {isMobileLayout && inSstChapter && <OfferTag world="sst" className="shrink-0 z-[121]" />}
             {isMobileLayout && inSstChapter && <TrialTimerBar world="sst" className="relative shrink-0 z-[120]" />}
             <main style={{ '--hy-top-offset': `${desktopBars ? barsH : 0}px` }} className={`flex-grow p-0 overflow-y-auto no-scrollbar bg-transparent ${isMobileLayout ? 'mt-0 overflow-x-hidden pb-10' : 'mt-16 md:mt-0 overflow-x-visible'}`}>
             {/* Mobile Score Display removed per request */}
