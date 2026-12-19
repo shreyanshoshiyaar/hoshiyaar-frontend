@@ -55,7 +55,21 @@ const testAccess = (view, real) => {
     ...real.gita, hasPass: view === 'pro', passExpiresAt: null, ownedChapters: [], chapterCredits: 0,
     freeLessons: gFree, freeLeft: view === 'ended' ? 0 : Math.min(3, gFree)
   } : undefined;
-  const base = { trialHours: hours, trialLessonLimit: lessons, lessonLimit: lessons, guestLessonLimit: real?.guestLessonLimit, plan: real?.plan, isGuest: false, hasPass: false, playedModuleIds: [], testView: true, ...(gita ? { gita } : {}) };
+  // SST as a student sees it: the SST Pass on "Pro", its own trial running or ended otherwise
+  const sHours = Number(real?.sst?.trialHours) || hours;
+  const sLessons = Number(real?.sst?.trialLessonLimit) || lessons;
+  let sStart = Date.now() - 6 * 60000;
+  try { sStart = Number(localStorage.getItem(TEST_START_KEY)) || sStart; } catch (_) {}
+  const sst = real?.sst ? {
+    ...real.sst, hasPass: view === 'pro', playedModuleIds: [],
+    passExpiresAt: view === 'pro' ? (real.sst.passExpiresAt || new Date(Date.now() + (Number(real.sst.durationDays) || 180) * 86400000)) : null,
+    trialState: view === 'pro' ? 'off' : view === 'ended' ? 'trial_ended' : 'trial_active',
+    trialHours: sHours, trialLessonLimit: sLessons,
+    trialLessonsUsed: view === 'ended' ? sLessons : 2,
+    trialEndsAt: view === 'ended' ? new Date(Date.now() - 60000) : new Date(sStart + sHours * 3600000),
+    trialEndReason: view === 'ended' ? 'time' : undefined,
+  } : undefined;
+  const base = { trialHours: hours, trialLessonLimit: lessons, lessonLimit: lessons, guestLessonLimit: real?.guestLessonLimit, plan: real?.plan, isGuest: false, hasPass: false, playedModuleIds: [], testView: true, ...(gita ? { gita } : {}), ...(sst ? { sst } : {}) };
   if (view === 'pro') {
     // An admin who really bought the pass sees their real end date; otherwise a fresh 180-day sample
     const realEnd = real?.passExpiresAt ? new Date(real.passExpiresAt) : null;
