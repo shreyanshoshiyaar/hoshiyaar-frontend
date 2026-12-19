@@ -35,7 +35,10 @@ const AllChaptersModal = ({
   board = 'CBSE',
   user,
   adminViewMode,
-  onSelectChapter
+  onSelectChapter,
+  // SST: every SST chapter (all classes, with classLevel). Own class goes in the first tab,
+  // other classes in Level Up / Curiosity Corner, as for Science
+  worldChapters = null
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -55,7 +58,14 @@ const AllChaptersModal = ({
   const higherGroups = (other.groups || []).filter((g) => ownNum && Number(g.name) > ownNum);
   const lowerGroups = (other.groups || []).filter((g) => !ownNum || Number(g.name) < ownNum);
 
+  const sstSoon = (c) => Boolean(c?.comingSoon) || Number(c?.lessons) <= 0;
   const loadOtherChapters = async () => {
+    if (worldChapters) {
+      const by = {};
+      for (const c of worldChapters) { const k = classNumber(c.classLevel); if (!k || sstSoon(c)) continue; (by[k] = by[k] || []).push(c); }
+      setOther({ loading: false, failed: false, groups: Object.keys(by).sort((a, b) => Number(a) - Number(b)).map((k) => ({ name: k, chapters: by[k] })) });
+      return;
+    }
     setOther({ loading: true, failed: false, groups: null });
     try {
       const classes = ((await curriculumService.listClasses(board))?.data || [])
@@ -81,6 +91,7 @@ const AllChaptersModal = ({
   };
 
   const loadYoungExplorers = async () => {
+    if (worldChapters) { setYoung({ loading: false, failed: false, chapters: [] }); return; }
     setYoung({ loading: true, failed: false, chapters: null });
     try {
       const resp = await curriculumService.listYoungExplorers(board, subjectName);
@@ -115,7 +126,7 @@ const AllChaptersModal = ({
   useEffect(() => {
     if (!isOpen) { placedRef.current = false; return; }
     if (junior) { setView('levelup'); placedRef.current = true; return; }
-    const inOwnClass = !currentChapterId || chaptersList.some((c) => String(c._id) === String(currentChapterId));
+    const inOwnClass = !currentChapterId || ownList.some((c) => String(c._id) === String(currentChapterId));
     if (inOwnClass) { setView('mine'); placedRef.current = true; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -150,11 +161,19 @@ const AllChaptersModal = ({
   }, [isOpen]);
 
   // Compute chapter metadata
+  const ownList = useMemo(() => {
+    if (!worldChapters) return chaptersList;
+    const mine = worldChapters.filter((c) => !ownClass || classNumber(c.classLevel) === ownClass)
+      .map((c) => ({ ...c, title: sstSoon(c) && !/\(Coming Soon\)/i.test(c.title || '') ? `${c.title} (Coming Soon)` : c.title }));
+    const byOrder = (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0);
+    return [...mine.filter((c) => !sstSoon(c)).sort(byOrder), ...mine.filter(sstSoon).sort(byOrder)];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [worldChapters, chaptersList, ownClass]);
   const chaptersWithMeta = useMemo(() => {
-    return chaptersList
+    return ownList
       .filter((ch) => ch && ch.isPublished !== false)
       .map((ch, index) => {
-      const st = chapterStats[ch._id] || { total: 0, completed: 0 };
+      const st = chapterStats[ch._id] || { total: worldChapters ? (Number(ch.lessons) || 0) : 0, completed: 0 };
       const pct = st.total > 0 ? Math.min(100, Math.round((st.completed / st.total) * 100)) : 0;
       const isCompleted = pct === 100;
       const isInProgress = st.completed > 0 && !isCompleted;
@@ -173,7 +192,7 @@ const AllChaptersModal = ({
         isComingSoon
       };
     });
-  }, [chaptersList, chapterStats, currentChapterId]);
+  }, [ownList, chapterStats, currentChapterId, worldChapters]);
 
   // Overall stats
   const totalChapters = chaptersWithMeta.length;

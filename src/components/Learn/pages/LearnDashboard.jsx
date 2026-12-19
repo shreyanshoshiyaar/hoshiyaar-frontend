@@ -397,7 +397,7 @@ const LearnDashboard = ({ onboardingData }) => {
   // Once the trial is over, lessons the learner has not played yet are locked behind the pass
   const { access, refresh: refreshAccess } = useAccess();
   // The Gita world is live (for this user) once a Gita chapter is published; admins see it with drafts
-  const { gitaLive, sstLive } = useWorlds();
+  const { gitaLive, sstLive, sstChapters } = useWorlds();
   const examMode = useExamMode();
   const showPro = useShowPro();
   const playedModuleSet = useMemo(() => new Set(access?.playedModuleIds || []), [access?.playedModuleIds]);
@@ -817,6 +817,14 @@ const LearnDashboard = ({ onboardingData }) => {
   const handleChapterSelect = useCallback(async (ch) => {
     if (!ch || (ch.title && ch.title.includes('(Coming Soon)'))) return;
     setShowChapters(false);
+    // SST chapters open on their own map; the Science chapter saved on the profile stays as it is
+    if (ch?._id && ch.world === 'sst') {
+      window.hyTrack?.('click_chapter', { chapter_title: ch.title, world: 'sst' });
+      navigate(`/learn?chapterId=${encodeURIComponent(ch._id)}&world=sst`, { replace: false });
+      setChapterId(ch._id);
+      setChapterTitle(ch.title);
+      return;
+    }
     if (ch?._id) {
       window.hyTrack?.('click_chapter', { chapter_title: ch.title });
       navigate(`/learn?chapterId=${encodeURIComponent(ch._id)}`, { replace: false });
@@ -3011,7 +3019,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                 }
                               }}
                               onOpenSubjectModal={handleOpenSubjectModal}
-                              onOpenChapters={() => (isGitaChapter ? navigate('/gita') : isSstChapter ? navigate('/sst') : setShowChapters(true))}
+                              onOpenChapters={() => (isGitaChapter ? navigate('/gita') : setShowChapters(true))}
                               availableSubjects={availableSubjects}
                               isLoading={isLoading}
                               subjectChanging={subjectChanging}
@@ -3857,12 +3865,13 @@ const LearnDashboard = ({ onboardingData }) => {
           currentChapterId={chapterId}
           chapterStats={chapterStats}
           statsLoading={statsLoading}
-          subjectName={subjectName}
           classLevel={user?.classLevel}
           board={selectedBoard}
           user={user}
           adminViewMode={adminViewMode}
           onSelectChapter={handleChapterSelect}
+          subjectName={inSstChapter ? 'Social Science' : subjectName}
+          worldChapters={inSstChapter ? (sstChapters || []).map((c) => ({ ...c, world: 'sst' })) : null}
         />
         )}
 

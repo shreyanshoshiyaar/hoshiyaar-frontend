@@ -58,10 +58,10 @@ export default function SstLanding({ isMobile = true }) {
   useEffect(() => { setLastWorld('sst', user); }, [user?._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Class menu (like Science): every class that has SST chapters, plus the learner's own; their class first picked
-  const [pickedClass, setPickedClass] = useState(null);
   const classes = [...new Set([...(sstChapters || []).map((c) => classNumber(c.classLevel || '')).filter(Boolean), ...(myClass ? [myClass] : [])])]
     .sort((a, b) => Number(a) - Number(b));
-  const shownClass = pickedClass || myClass || classes[0] || null;
+  // The student's own class only; other classes are in the All Chapters panel on a chapter map, as in Science
+  const shownClass = myClass || classes[0] || null;
   const chapters = (sstChapters || []).filter((c) => !shownClass || classNumber(c.classLevel || '') === shownClass);
   const open = (ch) => navigate(`/learn?chapterId=${encodeURIComponent(ch._id)}&world=sst`);
   const last = getLastLesson(user);
@@ -147,27 +147,11 @@ export default function SstLanding({ isMobile = true }) {
         <h2 className="mt-6 mb-2 px-1 text-[20px] font-black text-[#0E4B5A]" style={{ fontFamily: "var(--f-display, 'Fredoka', sans-serif)" }}>
           {shownClass ? `Class ${shownClass} chapters` : 'Chapters'}
         </h2>
-        {classes.length > 0 && (
-          <div className="mb-3 -mx-1 px-1 flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Class" data-sst-classes>
-            {classes.map((k) => {
-              const on = k === shownClass;
-              return (
-                <button key={k} type="button" role="tab" aria-selected={on} data-sst-class={k} onClick={() => setPickedClass(k)}
-                  className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[14.5px] font-black ring-2 cursor-pointer transition-colors ${on
-                    ? 'bg-[#0E4B5A] text-white ring-[#0E4B5A]'
-                    : 'bg-white/90 text-[#0E4B5A] ring-[#0E4B5A]/25 active:bg-white'}`}>
-                  Class {k}
-                  {k === myClass && <span className={`rounded-full px-1.5 py-px text-[10px] font-black uppercase tracking-wide ${on ? 'bg-[#F6CB1C] text-[#2b2200]' : 'bg-[#E2F1F5] text-[#0E4B5A]'}`}>Yours</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
         {loading && !chapters.length ? (
           <p className="px-1 text-[14px] text-[#14213D]/70">Loading…</p>
         ) : !chapters.length ? (
           <div className="rounded-[18px] bg-white/90 px-4 py-5 text-[15px] font-semibold text-[#14213D]">
-            {shownClass && shownClass !== myClass ? `Social Science for Class ${shownClass} is coming soon.` : 'Social Science for your class is coming soon.'}
+            Social Science for your class is coming soon.
           </div>
         ) : (
           <div className={isMobile ? 'flex flex-col gap-3' : 'grid grid-cols-2 gap-4'}>
