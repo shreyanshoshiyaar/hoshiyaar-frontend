@@ -2,15 +2,19 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAccess, trialMsLeft, clockParts } from '../../../context/AccessContext.jsx';
 import { useServerNow } from '../../../hooks/useServerNow.js';
+import { sstView } from './TrialBanner.jsx';
 
 const TIMER_STATES = ['trial_not_started', 'trial_active', 'guest_limit', 'trial_ended'];
 
 // Slim trial countdown with a "Go Pro" pill: a bar pinned above the Learn map, or a card
 // above the NEXT button on the lesson complete page. Hidden for Pro holders and when the
 // trial doesn't apply.
-export default function TrialTimerBar({ variant = 'bar', className = '' }) {
+// world="sst": the SST world's own trial, and its button opens the SST Pass page
+export default function TrialTimerBar({ variant = 'bar', className = '', world = 'science' }) {
   const navigate = useNavigate();
-  const { access } = useAccess();
+  const { access: liveAccess } = useAccess();
+  const sst = world === 'sst';
+  const access = sst ? sstView(liveAccess) : liveAccess;
   const now = useServerNow();
   if (!access || !TIMER_STATES.includes(access.state)) return null;
 
@@ -58,11 +62,11 @@ export default function TrialTimerBar({ variant = 'bar', className = '' }) {
           <span className={`${card ? 'text-xl' : 'text-xl min-[380px]:text-2xl'} shrink-0 ${ended ? '' : 'hy-hourglass'}`} aria-hidden="true">{ended ? '🔒' : '⏳'}</span>
           {ended ? (
             <p className="min-w-0 text-[14px] min-[380px]:text-[15px] font-black text-white leading-tight truncate">
-              Free trial ended <span className="font-bold text-indigo-200">· played lessons stay open</span>
+              {sst ? 'SST free trial ended' : 'Free trial ended'} <span className="font-bold text-indigo-200">· played lessons stay open</span>
             </p>
           ) : (
             <p className="min-w-0 flex items-baseline gap-1.5 whitespace-nowrap">
-              <span className={`${card ? 'hidden min-[380px]:inline' : ''} text-[11px] min-[380px]:text-[12px] font-black uppercase tracking-wider text-[#FCD34D]`}>Free trial</span>
+              <span className={`${card ? 'hidden min-[380px]:inline' : ''} text-[11px] min-[380px]:text-[12px] font-black uppercase tracking-wider text-[#FCD34D]`}>{sst ? 'SST trial' : 'Free trial'}</span>
               <span className={`${card ? 'text-[15px] min-[380px]:text-[16px]' : 'text-[16px] min-[380px]:text-[17px]'} font-black tabular-nums ${urgent ? 'text-[#FDA4AF]' : 'text-white'}`}>
                 {clock.h > 0 && digit(`h${clock.h}`, clock.h, 'h')}
                 {digit(`m${clock.m}`, String(clock.m).padStart(clock.h > 0 ? 2 : 1, '0'), 'm')}
@@ -73,11 +77,11 @@ export default function TrialTimerBar({ variant = 'bar', className = '' }) {
           )}
         </div>
         <button
-          onClick={() => navigate('/subscription')}
+          onClick={() => navigate(sst ? '/sst-pro' : '/subscription')}
           className="relative overflow-hidden shrink-0 rounded-full bg-gradient-to-b from-[#FEF3C7] via-[#FCD34D] to-[#F59E0B] py-1.5 text-[12px] min-[380px]:text-[14px] font-black text-[#3B0764] shadow-[0_2px_0_0_#B45309,0_0_12px_rgba(252,211,77,0.45)] px-2.5 min-[380px]:px-3 active:translate-y-px active:shadow-none whitespace-nowrap cursor-pointer"
         >
           <span className="hy-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/80 to-transparent" aria-hidden="true" />
-          <span className="relative">{!card && <span className="hidden min-[380px]:inline">👑 </span>}{ended ? `Unlock ₹${price}` : `Go Pro ₹${price}`}</span>
+          <span className="relative">{!card && <span className="hidden min-[380px]:inline">👑 </span>}{ended ? `Unlock ₹${price}` : sst ? `SST Pass ₹${price}` : `Go Pro ₹${price}`}</span>
         </button>
       </div>
       {/* how much of the trial is left */}

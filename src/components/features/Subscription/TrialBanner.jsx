@@ -57,7 +57,7 @@ const Stopwatch = ({ className = '' }) => (
 
 // The SST world's trial and pass, in the shape the Science banner reads (access.sst comes from the server and is
 // worked out the same way: hours from the first locked SST lesson, up to a number of lessons, set in the admin)
-const sstView = (a) => {
+export const sstView = (a) => {
   const s = a?.sst;
   if (!a || !s || a.state === 'open') return a ? { state: 'open' } : null;
   const plan = { amount: s.price, discountedFrom: s.originalPrice, durationDays: s.durationDays };

@@ -2190,9 +2190,13 @@ const LearnDashboard = ({ onboardingData }) => {
   // screens (one under the other on narrower ones), the same bars phones show
   // In a Gita chapter: the Gita free lessons bar instead (the Science trial never shows in the Gita world)
   const inGitaChapter = activeTab === 'learn' && findActiveChapter()?.world === 'gita';
+  // In an SST chapter: the SST trial bar (never the Science offer or trial)
+  const inSstChapter = activeTab === 'learn' && findActiveChapter()?.world === 'sst';
   const popupWorld = activeTab === 'gita' || inGitaChapter ? 'gita' : 'science';
   const desktopBars = !isMobileLayout ? (
-    inGitaChapter ? (
+    inSstChapter ? (
+    <div className="empty:hidden"><TrialTimerBar world="sst" className="h-full flex flex-col justify-center" /></div>
+    ) : inGitaChapter ? (
     <div className="grid grid-cols-1 xl:grid-cols-2 xl:[&:has(>:only-child)]:grid-cols-1 empty:hidden">
       <OfferTag world="gita" className="h-full" />
       <GitaFreeBar className="h-full flex flex-col justify-center" />
@@ -2218,7 +2222,7 @@ const LearnDashboard = ({ onboardingData }) => {
       {/* The app's one pop-up: the limited time offer, on Home and Learn, every 15 minutes */}
       {/* The pop-up follows the world the learner is in: Science Pro offer in Science, Gita Pro in Gita.
           Not on the two-world Home (no world picked yet); the old single-world Home keeps the Science offer. */}
-      <ProOfferHost active={['learn', 'science', 'gita'].includes(activeTab) || (activeTab === 'home' && !gitaLive)} world={popupWorld} access={access} />
+      <ProOfferHost active={(['learn', 'science', 'gita'].includes(activeTab) && !inSstChapter) || (activeTab === 'home' && !gitaLive)} world={popupWorld} access={access} />
       <div className="bg-gradient-to-b from-[#E6F2FF] to-[#F7FBFF] h-screen flex flex-col md:flex-row overflow-hidden" style={{ height: '100dvh' }}>
         {/* Mobile Header */}
         {/* Mobile Header Removed Per Request */}
@@ -2563,8 +2567,9 @@ const LearnDashboard = ({ onboardingData }) => {
             {/* Phones: trial countdown pinned above the scrolling map (the map's own unit headers are sticky inside it) */}
             {isMobileLayout && inGitaChapter && <OfferTag world="gita" className="shrink-0 z-[121]" />}
             {isMobileLayout && inGitaChapter && <GitaFreeBar className="relative shrink-0 z-[120]" />}
-            {isMobileLayout && !inGitaChapter && <OfferTag className="shrink-0 z-[121]" />}
-            {isMobileLayout && !inGitaChapter && <TrialTimerBar className="relative shrink-0 z-[120]" />}
+            {isMobileLayout && !inGitaChapter && !inSstChapter && <OfferTag className="shrink-0 z-[121]" />}
+            {isMobileLayout && !inGitaChapter && !inSstChapter && <TrialTimerBar className="relative shrink-0 z-[120]" />}
+            {isMobileLayout && inSstChapter && <TrialTimerBar world="sst" className="relative shrink-0 z-[120]" />}
             <main style={{ '--hy-top-offset': `${desktopBars ? barsH : 0}px` }} className={`flex-grow p-0 overflow-y-auto no-scrollbar bg-transparent ${isMobileLayout ? 'mt-0 overflow-x-hidden pb-10' : 'mt-16 md:mt-0 overflow-x-visible'}`}>
             {/* Mobile Score Display removed per request */}
             {/* Desktop: offer and free trial in one slim bar, pinned flush at the top while the map scrolls */}
