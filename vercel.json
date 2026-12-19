@@ -31,11 +31,11 @@
       "destination": "/api/render?route=/:page"
     },
     {
-      "source": "/:app(account|admin|challenges|classroom|concept|exam|forgot-password|gita|gita-pro|home|home-work|homework|learn|lesson-complete|loading|more|onboard|plans|pricing|profile|ranks|review-round|revision|science|signup|story-demo|subscription|teacher|welcome)",
+      "source": "/:app(account|admin|challenges|classroom|concept|exam|forgot-password|gita|gita-pro|home|home-work|homework|learn|lesson-complete|loading|more|onboard|plans|pricing|profile|ranks|review-round|revision|science|signup|sst|sst-pro|story-demo|subscription|teacher|welcome)",
       "destination": "/index.html"
     },
     {
-      "source": "/:app(account|admin|challenges|classroom|concept|exam|forgot-password|gita|gita-pro|home|home-work|homework|learn|lesson-complete|loading|more|onboard|plans|pricing|profile|ranks|review-round|revision|science|signup|story-demo|subscription|teacher|welcome)/:rest*",
+      "source": "/:app(account|admin|challenges|classroom|concept|exam|forgot-password|gita|gita-pro|home|home-work|homework|learn|lesson-complete|loading|more|onboard|plans|pricing|profile|ranks|review-round|revision|science|signup|sst|sst-pro|story-demo|subscription|teacher|welcome)/:rest*",
       "destination": "/index.html"
     },
     {
