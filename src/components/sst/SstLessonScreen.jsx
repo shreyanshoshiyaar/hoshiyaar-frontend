@@ -382,6 +382,14 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
   const [bagOpen, setBagOpen] = useState(false);
   const [clueOpen, setClueOpen] = useState(false);
   useEffect(() => { setClueOpen(false); }, [pos]);
+  // The picture / board stays put; only the lines under it scroll, and each new line scrolls into view
+  const linesRef = useRef(null);
+  useEffect(() => {
+    const box = linesRef.current;
+    if (!box) return undefined;
+    const t = setTimeout(() => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }), 60);
+    return () => clearTimeout(t);
+  }, [pos, phase]);
   const bag = clueIdx.length ? (
     <button
       type="button"
@@ -438,10 +446,10 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     const lines = [];
     for (let j = headIdx; j <= pos && j < seg.end; j += 1) if (ty(items[j]) === 'story') lines.push([j, items[j]]);
     body = (
-      <div className="flex-1 flex flex-col gap-3 px-3 pt-1 pb-44 bg-[#FCFEF2]" data-sst-story>
-        {title && <h2 className="text-center text-[19px] font-semibold text-[#14213D] pt-1" style={{ fontFamily: FONT }}>{title}</h2>}
-        {picRow && <div className="relative">{pic(picRow)}{bag}</div>}
-        <div className="flex flex-col pt-1" data-sst-lines>
+      <div className="flex-1 min-h-0 flex flex-col gap-3 px-3 pt-1 bg-[#FCFEF2]" data-sst-story>
+        {title && <h2 className="flex-none text-center text-[19px] font-semibold text-[#14213D] pt-1" style={{ fontFamily: FONT }}>{title}</h2>}
+        {picRow && <div className="relative flex-none" data-sst-pinned>{pic(picRow)}{bag}</div>}
+        <div ref={linesRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar flex flex-col pt-1 pb-44" data-sst-lines>
           {lines.map(([j, l]) => <Line key={j} row={l} active={j === pos} speaking={j === pos && phase === 'speaking'} />)}
         </div>
       </div>
@@ -475,9 +483,9 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
       goTo(nextHeadAfter(last));
     };
     body = (
-      <div className="flex-1 flex flex-col bg-[#DDF0F5] pb-24" data-sst-board>
+      <div className="flex-1 min-h-0 flex flex-col bg-[#DDF0F5]" data-sst-board>
         {steps.length > 1 && (
-          <div className="flex gap-[9px] overflow-x-auto px-3 pt-2 pb-2 no-scrollbar">
+          <div className="flex-none flex gap-[9px] overflow-x-auto px-3 pt-2 pb-2 no-scrollbar">
             {steps.map((s, n) => {
               const on = s === stepIdx; const done = s < (stepIdx ?? -1);
               return (
@@ -491,7 +499,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
           </div>
         )}
         {stepIdx != null && (
-          <div className="relative mx-auto rounded-[20px] overflow-hidden border-4 border-[#2E1F0A] bg-white shadow-[0_5px_0_#0b3a4640] flex-none"
+          <div data-sst-pinned className="relative mx-auto rounded-[20px] overflow-hidden border-4 border-[#2E1F0A] bg-white shadow-[0_5px_0_#0b3a4640] flex-none"
             style={{ width: `min(calc(100% - 24px), max(240px, calc((100dvh - 430px) * ${viewRatio(view)})))` }}>
             <div className="relative" style={{ aspectRatio: String(viewRatio(view)) }}>
               <SstScene scene={ij.scene} state={boardState} view={view} durationMs={slide ? 0 : dur} fallback={items[stepIdx]?.imageUrl || ''} />
@@ -508,7 +516,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
             </div>
           </div>
         )}
-        <div className="flex flex-col px-[13px] pt-[11px]" data-sst-lines>
+        <div ref={linesRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar flex flex-col px-[13px] pt-[11px] pb-28" data-sst-lines>
           {stepLines.map(([j, l]) => (
             <Line key={j} row={l} board active={j === pos} speaking={j === pos && phase === 'speaking'}
               lineNo={stepLines.findIndex(([k]) => k === j) + 1} lineOf={stepTotal}
@@ -555,7 +563,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
       if (t === 'flash-card' && cardRun && j >= cardRun.a && j <= cardRun.b) cards.push([j, items[j]]);
     }
     body = (
-      <div className="flex-1 flex flex-col gap-3 px-4 pb-28" style={{ background: 'linear-gradient(#EFE4FA,#DCEBFF,#FFF3D6)' }} data-sst-recap>
+      <div ref={linesRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3 px-4 pb-28" style={{ background: 'linear-gradient(#EFE4FA,#DCEBFF,#FFF3D6)' }} data-sst-recap>
         <div className="pt-2">
           <span className="inline-block rounded-full bg-[#7A2EC0] text-white text-xs font-black px-3 py-1">{head?.cardTitle || 'Yaad Hai?'}</span>
           <h2 className="mt-2 text-xl font-black text-[#14213D] leading-snug">{cardText(head)}</h2>
@@ -582,9 +590,9 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
   const hideNext = clueRow || (isBoardQuestion(it) && !qDone.has(pos));
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#F4F8FB]">
-      <div className="w-full max-w-[430px] mx-auto flex-1 flex flex-col relative">
-        {header}
+    <div className="h-[100dvh] flex flex-col bg-[#F4F8FB] overflow-hidden">
+      <div className="w-full max-w-[430px] mx-auto flex-1 min-h-0 flex flex-col relative">
+        <div className="flex-none">{header}</div>
         {body}
         {clueRow && (
           <ClueSheet
