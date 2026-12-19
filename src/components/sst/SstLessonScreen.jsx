@@ -408,7 +408,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
   const stageInfo = getStageInfoForIndex(items, pos);
   const header = (
     <LessonHeader
-      onBack={onPrev}
+      onBack={() => { hush(); setExitOpen(true); }}
       title={mode === 'board' ? 'BOARD' : mode === 'recap' ? 'YAAD HAI?' : 'STORY'}
       currentIndex={pos}
       total={items.length}
@@ -653,7 +653,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
                     </button>
                   </div>
                 )}
-                <button type="button" onClick={() => window.scrollBy({ top: 220, behavior: 'smooth' })} aria-label="Scroll down"
+                <button type="button" onClick={() => linesRef.current?.scrollBy({ top: 220, behavior: 'smooth' })} aria-label="Scroll down"
                   className="w-[46px] h-[46px] bg-white hover:bg-[#EEF4FB] active:translate-y-[1px] active:shadow-none rounded-[16px] border-2 border-[#CFCDC6] shadow-[0_2px_0_#CFCDC6] flex items-center justify-center text-[#152238] flex-shrink-0">
                   <svg className="w-4 h-4 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M7 8l5 5 5-5M7 13l5 5 5-5" /></svg>
                 </button>
@@ -685,7 +685,7 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
       </div>
       {exitOpen && (
         <ConceptExitConfirm
-          onContinue={() => setExitOpen(false)}
+          onContinue={() => { setExitOpen(false); if (playing) setReplay((n) => n + 1); }}
           onQuit={() => {
             // Back to this chapter's map, like the Science lesson pages
             const sp = new URLSearchParams(window.location.search);
