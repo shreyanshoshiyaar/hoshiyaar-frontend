@@ -66,12 +66,12 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         passOriginalPrice: data.config?.passOriginalPrice ?? pass?.discountedFrom ?? 599,
         passDays: data.config?.passDays ?? pass?.durationDays ?? 180,
         gitaFreeLessons: data.config?.gitaFreeLessons ?? 5,
-        sstFreeLessons: data.config?.sstFreeLessons ?? 3,
+        sstFreeLessons: data.config?.sstFreeLessons ?? 0,
         sstPassPrice: data.config?.sstPassPrice ?? 99,
         sstPassOriginalPrice: data.config?.sstPassOriginalPrice ?? 599,
         sstPassDays: data.config?.sstPassDays ?? 180,
-        sstTrialHours: data.config?.sstTrialHours ?? 48,
-        sstTrialLessonLimit: data.config?.sstTrialLessonLimit ?? 7,
+        sstTrialHours: data.config?.sstTrialHours ?? '',
+        sstTrialLessonLimit: data.config?.sstTrialLessonLimit ?? '',
         gitaPassPrice: data.config?.gitaPassPrice ?? 99,
         gitaPassOriginalPrice: data.config?.gitaPassOriginalPrice ?? 599,
       });
@@ -121,8 +121,9 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         sstPassPrice: Number(config.sstPassPrice),
         sstPassOriginalPrice: Number(config.sstPassOriginalPrice),
         sstPassDays: Number(config.sstPassDays),
-        sstTrialHours: Number(config.sstTrialHours),
-        sstTrialLessonLimit: Number(config.sstTrialLessonLimit),
+        // Empty = same as the Science trial
+        sstTrialHours: config.sstTrialHours === '' || config.sstTrialHours == null ? '' : Number(config.sstTrialHours),
+        sstTrialLessonLimit: config.sstTrialLessonLimit === '' || config.sstTrialLessonLimit == null ? '' : Number(config.sstTrialLessonLimit),
         gitaPassPrice: Number(config.gitaPassPrice),
         gitaPassOriginalPrice: Number(config.gitaPassOriginalPrice),
         gitaOfferEndsAt: config.gitaOfferEndsAt ? new Date(config.gitaOfferEndsAt).toISOString() : ''
@@ -489,23 +490,23 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 <div>
                   <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST free trial (hours)</label>
-                  <input type="number" min="0" max="720" value={config.sstTrialHours ?? 48} data-sst-setting="sstTrialHours"
+                  <input type="number" min="0" max="720" value={config.sstTrialHours ?? ''} placeholder={`Same as Science (${config.trialHours})`} data-sst-setting="sstTrialHours"
                     onChange={(e) => setConfig({ ...config, sstTrialHours: e.target.value })}
                     className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
-                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Starts at the student's first locked SST lesson, like the Science trial, on its own clock. 0 = no SST trial. Default: 48.</p>
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Starts at the student's first locked SST lesson, like the Science trial, on its own clock. Leave empty to use the Science trial hours. 0 = no SST trial.</p>
                 </div>
                 <div>
                   <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST trial lessons</label>
-                  <input type="number" min="0" max="500" value={config.sstTrialLessonLimit ?? 7} data-sst-setting="sstTrialLessonLimit"
+                  <input type="number" min="0" max="500" value={config.sstTrialLessonLimit ?? ''} placeholder={`Same as Science (${config.trialLessonLimit})`} data-sst-setting="sstTrialLessonLimit"
                     onChange={(e) => setConfig({ ...config, sstTrialLessonLimit: e.target.value })}
                     className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
-                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The trial ends after this many SST lessons or when the hours run out, whichever comes first. Lessons played stay open. Default: 7.</p>
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The trial ends after this many SST lessons or when the hours run out, whichever comes first. Lessons played stay open. Leave empty to use the Science trial lessons.</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Free SST lessons</label>
-                  <input type="number" min="0" max="500" value={config.sstFreeLessons ?? 3} data-sst-setting="sstFreeLessons"
+                  <input type="number" min="0" max="500" value={config.sstFreeLessons ?? 0} data-sst-setting="sstFreeLessons"
                     onChange={(e) => setConfig({ ...config, sstFreeLessons: e.target.value })}
                     className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
                   <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The first SST lessons of each class, in order, free for everyone, before the trial starts. 0 = none. Default: 3.</p>
