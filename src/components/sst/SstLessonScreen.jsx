@@ -5,7 +5,9 @@ import SimpleLoading from '../ui/SimpleLoading.jsx';
 import LessonHeader from '../Learn/LessonHeader.jsx';
 import ConceptExitConfirm from '../modals/ConceptExitConfirm.jsx';
 import { getStageInfoForIndex } from '../../utils/moduleStages.js';
-import { playTtsAudio, stopAllAudio, unlockMobileAudio } from '../../utils/audioPreloadService.js';
+import { playTtsAudio, stopAllAudio, unlockMobileAudio, prefetchTts } from '../../utils/audioPreloadService.js';
+import { ttsQuery } from '../../utils/lessonLanguage.js';
+import { getApiBase } from '../../utils/apiBase.js';
 import SstScene, { viewRatio } from './SstScene.jsx';
 import { renderClue, applySet, loadKit, kitOfItems, activeKitId } from './kits.js';
 import {
@@ -26,6 +28,8 @@ const FONT = 'Fredoka, "Baloo 2", "Trebuchet MS", sans-serif';
 const face = (s) => getCharacterImage(isNarrator(s) ? 'hoshi' : s, 'hoshi', activeKitId());
 const mmss = (sec) => { const t = Math.max(0, Math.floor(sec || 0)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const ty = (it) => String(it?.type || '').toLowerCase();
+// When the top back was last pressed (kept outside the screen, so stepping back into another part still counts it)
+let lastTopBack = 0;
 const isNarrator = (s) => !s || /^narrat/i.test(String(s).trim());
 
 /** What kind of page a card opens: a story picture, a board step, a recap page. */
@@ -214,6 +218,20 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
     }
   }, []);
   useEffect(() => () => hush(), [hush]);
+  // Fetch the next few lines' voice ahead (as Science does), so a line starts as soon as the last one ends
+  useEffect(() => {
+    const base = getApiBase();
+    let n = 0;
+    for (let j = pos + 1; j < seg.end && n < 3; j += 1) {
+      const x = items[j];
+      if (!isBeat(x) || ty(x) === 'clue' || ty(x) === 'flash-card') continue;
+      const txt = String(speakable(cardText(x))).replace(/["*_]/g, '').trim();
+      if (!txt) continue;
+      const sp = x.speaker || (ty(x) === 'story' ? 'Narrator' : 'Hoshi');
+      prefetchTts(`${base}/api/ai/tts?${ttsQuery(txt, isNarrator(sp) ? 'Narrator' : sp)}`, { priority: n === 0 });
+      n += 1;
+    }
+  }, [pos, items, seg.end]);
   useEffect(() => {
     const onVis = () => { if (document.hidden) hush(); else setReplay((n) => n + 1); };
     document.addEventListener('visibilitychange', onVis);
@@ -405,16 +423,44 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
   ) : null;
 
   // ---------- header ----------
+  // Skip, as in Science: the comic skips to the board, the board skips to what comes after it
+  const skipSection = () => {
+    hush();
+    const boardHead = (k) => k === 'step' || k === 'board-title';
+    const inBoard = mode === 'board';
+    for (let j = pos + 1; j < seg.end; j += 1) {
+      const k = headKind(items[j]);
+      if (!k) continue;
+      if (!inBoard && boardHead(k)) { const b = nextBeat(j); if (b < seg.end) { setSlide(null); setPos(b); return; } }
+      if (inBoard && !boardHead(k)) { const b = nextBeat(j); if (b < seg.end) { setSlide(null); setPos(b); return; } }
+    }
+    leaveTo(seg.end);
+  };
+  // Top back, as in Science: one press steps back a line, two presses within 2 seconds ask to quit
+  const onTopBack = () => {
+    const now = Date.now();
+    if (now - lastTopBack < 2000) { lastTopBack = 0; hush(); setExitOpen(true); return; }
+    lastTopBack = now;
+    for (let j = (cardRun ? cardRun.a : pos) - 1; j >= seg.start; j -= 1) {
+      if (isBeat(items[j]) && !(ty(items[j]) === 'flash-card' && ty(items[j - 1]) === 'flash-card')) {
+        hush();
+        setActed((x) => { const n = new Set(x); n.delete(j); return n; });
+        setQDone((x) => { const n = new Set(x); n.delete(j); return n; });
+        setPos(j);
+        return;
+      }
+    }
+  };
   const stageInfo = getStageInfoForIndex(items, pos);
   const header = (
     <LessonHeader
-      onBack={() => { hush(); setExitOpen(true); }}
+      onBack={onTopBack}
       title={mode === 'board' ? 'BOARD' : mode === 'recap' ? 'YAAD HAI?' : 'STORY'}
       currentIndex={pos}
       total={items.length}
       stageInfo={stageInfo}
       theme="light"
-      onSkip={() => leaveTo(seg.end)}
+      onSkip={skipSection}
     />
   );
 

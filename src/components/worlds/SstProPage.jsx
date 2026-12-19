@@ -148,6 +148,29 @@ export default function SstProPage() {
         {/* The SST free trial countdown, as on the SST page */}
         {trialOn && !passEnd && !allOpen && <TrialBanner world="sst" />}
 
+        {/* The SST free trial, as on the Science Pro page: lessons used and its dates */}
+        {trialOn && !passEnd && !allOpen && (
+          <section className="rounded-[24px] bg-white shadow-[0_12px_30px_rgba(14,75,90,0.14)] border border-white px-4 py-4" data-sst-trial-used>
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-[17px] font-black text-slate-900">Your free trial</h2>
+              <span className={`text-[12px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${s.trialState === 'trial_ended' ? 'bg-rose-50 text-rose-600' : 'bg-[#E6F4F7] text-[#0E4B5A]'}`}>
+                {s.trialState === 'trial_ended' ? 'Ended' : s.trialState === 'trial_active' ? 'Running' : 'Not started'}
+              </span>
+            </div>
+            <div className="flex justify-between text-[13px] font-bold text-slate-500 mb-1.5">
+              <span>Free lessons used</span>
+              <span className="font-black text-slate-900">{Number(s.trialLessonsUsed) || 0} of {Number(s.trialLessonLimit) || 0}</span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-full rounded-full bg-[#13697D]" style={{ width: `${Math.min(100, ((Number(s.trialLessonsUsed) || 0) / Math.max(1, Number(s.trialLessonLimit) || 1)) * 100)}%` }} />
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+              <div className="rounded-xl bg-[#F5FBFC] px-3 py-2"><p className="font-bold text-slate-500">Trial started</p><p className="font-black text-slate-900">{s.trialStartedAt ? formatDate(s.trialStartedAt) : 'With your first lesson'}</p></div>
+              <div className="rounded-xl bg-[#F5FBFC] px-3 py-2"><p className="font-bold text-slate-500">{s.trialState === 'trial_ended' ? 'Played lessons' : 'Trial ends'}</p><p className="font-black text-slate-900">{s.trialState === 'trial_ended' ? 'Still open' : s.trialStartedAt && s.trialEndsAt ? formatDate(s.trialEndsAt) : `${s.trialHours} hours later`}</p></div>
+            </div>
+          </section>
+        )}
+
         {/* Buy / status */}
         <section className="rounded-[24px] bg-white shadow-[0_12px_30px_rgba(14,75,90,0.14)] border border-white px-4 py-4">
           {passEnd || allOpen ? (

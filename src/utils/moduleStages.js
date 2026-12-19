@@ -13,6 +13,8 @@ const BOARD_ID = /\.B\d|\.?BQ\d/;
 
 import { isMissionCompleteItem } from './missionCompleteHelper.js';
 
+const PRACTICE_TYPES = ['multiple-choice', 'fill-in-the-blank', 'rearrange', 'descriptive'];
+
 export function getModuleStages(items = []) {
   if (!items || !Array.isArray(items) || items.length === 0) {
     return { stages: [], totalStages: 1 };
@@ -32,10 +34,18 @@ export function getModuleStages(items = []) {
     let stageType = 'concept';
     let defaultTitle = 'CONCEPT';
 
+    // A written answer's parts (SST answer builder, C1.EX1.P1 ...) belong to the question before them:
+    // they stay inside the practice stage but are not questions of their own
+    if (rawType === 'answer-part') {
+      if (currentStage && currentStage.type === 'practice') { currentStage.endIndex = idx; return; }
+      conceptIndices.push(idx);
+      return;
+    }
+
     // Board detection:
     const isBoardRoot = BOARD_ID.test(itemId) || rawType === 'blackboard' || rawType === 'board';
-    const isComicItem = itemId.includes('.P') || rawType === 'comic' || (!insideBoard && rawType === 'story');
-    const isPracticeItem = ['multiple-choice', 'fill-in-the-blank', 'rearrange', 'descriptive'].includes(rawType);
+    const isComicItem = (itemId.includes('.P') && !PRACTICE_TYPES.includes(rawType)) || rawType === 'comic' || (!insideBoard && rawType === 'story');
+    const isPracticeItem = PRACTICE_TYPES.includes(rawType);
 
     if (isBoardRoot) {
       insideBoard = true;
@@ -146,6 +156,15 @@ export function getStageInfoForIndex(items = [], currentIndex = 0) {
 
   const s = stages[matchedStageIdx];
   const stageIndexInStage = Math.max(0, currentIndex - s.startIndex);
+  // Practice: the question number counts only the questions so far (not concept cards or answer parts between them)
+  let questionNumber;
+  if (s.type === 'practice') {
+    questionNumber = 0;
+    for (let j = s.startIndex; j <= Math.min(currentIndex, s.endIndex); j += 1) {
+      if (PRACTICE_TYPES.includes(String(items[j]?.type || '').toLowerCase().trim())) questionNumber += 1;
+    }
+    questionNumber = Math.max(1, Math.min(questionNumber, s.itemCount));
+  }
   return {
     stageNumber: matchedStageIdx + 1,
     stageIndex: matchedStageIdx,
@@ -155,6 +174,7 @@ export function getStageInfoForIndex(items = [], currentIndex = 0) {
     stageType: s.type,
     itemCountInStage: s.itemCount,
     stageStartIndex: s.startIndex,
-    stageEndIndex: s.endIndex
+    stageEndIndex: s.endIndex,
+    questionNumber
   };
 }

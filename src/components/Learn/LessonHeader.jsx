@@ -64,7 +64,7 @@ export default function LessonHeader({
   const isPracticeMode = stageInfo?.stageType === 'practice' || stageTitle.toUpperCase().includes('PRACTICE') || String(title || '').toUpperCase().includes('PRACTICE');
 
   if (isPracticeMode) {
-    const qNum = stageIndexInStage + 1;
+    const qNum = stageInfo?.questionNumber || stageIndexInStage + 1;
     const qTotal = Math.max(1, itemCountInStage);
     displayTitle = `PRACTICE · QUESTION ${qNum} OF ${qTotal}`;
     mobileTitle = `QUESTION ${qNum} OF ${qTotal} · PRACTICE`;

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import HeaderBar from '../layout/home/HeaderBar.jsx';
 import { trialMsLeft, formatTrialLeft } from '../../context/AccessContext.jsx';
+import { sstView } from '../features/Subscription/TrialBanner.jsx';
 import { useHomeArt } from '../../hooks/useHomeArt.js';
 import squadImage from '../../assets/images/solve_squad_characters.webp';
 import gitaArt from '../../assets/images/gita_hero.webp';
@@ -227,11 +228,12 @@ const sstStatus = (access, now) => {
   if (sx.passExpiresAt && new Date(sx.passExpiresAt) > new Date(now)) return { icon: 'star', text: 'SST Pass' };
   if (sx.hasPass) return { text: 'Social Science' };
   if (sx.trialState === 'trial_ended') return { icon: 'lock', text: 'Free trial over', tone: 'warn' };
-  if (sx.trialState === 'trial_active' && sx.trialEndsAt) {
-    const ms = Math.max(0, new Date(sx.trialEndsAt).getTime() - now);
+  // The same countdown as Science: it runs from the first visit, before the first SST lesson too
+  if (sx.trialState === 'trial_active' || sx.trialState === 'trial_not_started') {
+    const ms = trialMsLeft(sstView(access), now);
+    if (ms == null) return { icon: 'clock', text: `${Number(sx.trialHours) || 24}h free trial` };
     return { icon: 'clock', text: `Free trial: ${formatTrialLeft(ms)} left`, tone: ms < 6 * 3600e3 ? 'warn' : '' };
   }
-  if (sx.trialState === 'trial_not_started') return { icon: 'clock', text: `${Number(sx.trialHours) || 48}h free trial` };
   return { text: 'Social Science' };
 };
 

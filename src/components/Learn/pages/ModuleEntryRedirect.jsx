@@ -327,7 +327,9 @@ export default function ModuleEntryRedirect() {
     const lessonTitle = searchParams.get('title') || 'Lesson';
 
     const chapterIdParam = searchParams.get('chapterId');
-    const backTo = chapterIdParam ? `/learn?chapterId=${encodeURIComponent(chapterIdParam)}` : '/learn';
+    // an SST lesson (a guest asked to create an account) goes back to its SST map
+    const sstWorld = searchParams.get('world') === 'sst';
+    const backTo = chapterIdParam ? `/learn?chapterId=${encodeURIComponent(chapterIdParam)}${sstWorld ? '&world=sst' : ''}` : (sstWorld ? '/sst' : '/learn');
     return (
       <div className="fixed inset-0 bg-[#F0F6FF]">
         <PaywallModal
