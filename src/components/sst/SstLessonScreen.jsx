@@ -149,6 +149,7 @@ export default function SstLessonScreen() {
 }
 
 function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackOut }) {
+  const navigate = useNavigate();
   const it = items[pos];
   const [playing, setPlaying] = useState(true);
   const [phase, setPhase] = useState('speaking'); // speaking | waiting | idle
@@ -682,7 +683,19 @@ function SegmentPlayer({ items, seg, pos, setPos, moduleNumber, leaveTo, onBackO
           </div>
         )}
       </div>
-      {exitOpen && <ConceptExitConfirm isOpen onClose={() => setExitOpen(false)} onConfirm={() => window.history.length > 1 ? window.history.back() : window.location.assign('/learn')} />}
+      {exitOpen && (
+        <ConceptExitConfirm
+          onContinue={() => setExitOpen(false)}
+          onQuit={() => {
+            // Back to this chapter's map, like the Science lesson pages
+            const sp = new URLSearchParams(window.location.search);
+            const q = new URLSearchParams();
+            ['chapterId', 'unitId'].forEach((k) => sp.get(k) && q.set(k, sp.get(k)));
+            q.set('world', 'sst');
+            navigate(`/learn?${q.toString()}`);
+          }}
+        />
+      )}
     </div>
   );
 }
