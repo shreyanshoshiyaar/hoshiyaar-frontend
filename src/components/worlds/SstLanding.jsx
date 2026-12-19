@@ -64,6 +64,8 @@ export default function SstLanding({ isMobile = true }) {
   const resume = last?.world === 'sst' ? last : null;
   // Announced but not ready: listed with a Coming soon tag; only admins can open it
   const soon = (ch) => Boolean(ch?.comingSoon) || !(Number(ch?.lessons) > 0);
+  // Chapters ready to play come first, then the coming-soon ones (each group keeps chapter order)
+  const ordered = [...chapters.filter((c) => !soon(c)), ...chapters.filter((c) => soon(c))];
   const heroAction = () => {
     const first = chapters.find((c) => !soon(c));
     if (resume) navigate(resume.url);
@@ -149,7 +151,7 @@ export default function SstLanding({ isMobile = true }) {
           </div>
         ) : (
           <div className={isMobile ? 'flex flex-col gap-3' : 'grid grid-cols-2 gap-4'}>
-            {chapters.map((ch, i) => {
+            {ordered.map((ch, i) => {
               const later = soon(ch);
               const closed = later && !isAdmin;
               return (
