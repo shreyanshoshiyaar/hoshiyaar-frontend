@@ -3,10 +3,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccess, trialMsLeft } from '../../context/AccessContext.jsx';
 import { useServerNow } from '../../hooks/useServerNow.js';
 import { useWorlds } from '../../hooks/useWorlds.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { getLastWorld } from '../../utils/world.js';
+import { sstView } from '../features/Subscription/TrialBanner.jsx';
 
 // Plans: Science Pro (6 months) and Gita chapters (₹99 each, for good), bought separately.
 // Each card opens that world's Pro page (Science: /subscription, Gita: /gita-pro, SST: /sst-pro), where it is bought.
 // The SST card shows once the SST world is live for the learner.
+// The world the learner is in (opened last) comes first, or the one a link asks for (?focus=).
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const allOpenOf = (a) => a?.state === 'open';
 const hoursLeft = (ms) => (ms == null ? null : Math.max(0, Math.ceil(ms / 3600000)));
@@ -56,6 +60,7 @@ export default function PlansPage({ isMobile = true }) {
   const [params] = useSearchParams();
   const focus = params.get('focus') || '';
   const { access } = useAccess();
+  const { user } = useAuth();
   const now = useServerNow();
   const g = access?.gita || {};
   const sciencePrice = Number(access?.plan?.amount) || 99;
@@ -66,7 +71,10 @@ export default function PlansPage({ isMobile = true }) {
   const sstPrice = Number(sx.price) || 99;
   const sstEnd = sx.passExpiresAt && new Date(sx.passExpiresAt) > new Date() ? sx.passExpiresAt : null;
   const sstMonths = Math.max(1, Math.round((Number(sx.durationDays) || 180) / 30));
-  const sstStatus = sstEnd ? `Active till ${fmtDate(sstEnd)}` : (allOpenOf(access) || sx.hasPass) ? 'All open' : Number(sx.freeLessons) > 0 ? `${sx.freeLessons} lessons free` : '';
+  const sstStatus = sstEnd ? `Active till ${fmtDate(sstEnd)}` : (allOpenOf(access) || sx.hasPass) ? 'All open' : sx.trialState === 'trial_ended' ? 'Trial ended'
+    : sx.trialState === 'trial_active' || sx.trialState === 'trial_not_started'
+      ? (hoursLeft(trialMsLeft(sstView(access), now)) != null ? `Trial · ${hoursLeft(trialMsLeft(sstView(access), now))}h left` : 'Free trial')
+      : Number(sx.freeLessons) > 0 ? `${sx.freeLessons} lessons free` : '';
 
   const st = access?.state;
   const scienceStatus = st === 'pass'
@@ -79,6 +87,55 @@ export default function PlansPage({ isMobile = true }) {
   const gitaOwned = (g.ownedChapters || []).length;
   const gitaStatus = g.hasPass ? 'All open' : gitaOwned ? `${gitaOwned} ${gitaOwned === 1 ? 'chapter' : 'chapters'} unlocked` : Number(g.freeLessons) > 0 ? `${g.freeLessons} lessons free` : `₹${gitaPrice} a chapter`;
 
+  const cards = {
+    science: (
+      <Card
+        key="science"
+        tone="blue"
+        title="Science Pro"
+        price={sciencePrice}
+        was={scienceWas}
+        status={scienceStatus}
+        highlight={focus === 'science'}
+        perks={['Every Science chapter and lesson', 'Stories, boards, quizzes and revision', 'Your class, plus every other class']}
+        action={st === 'pass' ? 'See my Science Pro' : allOpen ? 'See Science Pro' : `Get Science Pro ₹${sciencePrice}`}
+        onAction={() => navigate('/subscription')}
+      />
+    ),
+    gita: (
+      <Card
+        key="gita"
+        tone="orange"
+        title="Gita chapters"
+        price={gitaPrice}
+        was={Number(g.originalPrice) || 599}
+        term="per chapter · pay once, yours for good"
+        status={gitaStatus}
+        highlight={focus === 'gita'}
+        perks={['Every lesson and shloka in the chapter', 'Recorded audio for every line', 'For every class']}
+        action={g.hasPass ? 'See Gita chapters' : `Unlock chapters ₹${gitaPrice} each`}
+        onAction={() => navigate('/gita-pro')}
+      />
+    ),
+    sst: sstLive && (
+      <Card
+        key="sst"
+        tone="teal"
+        title="SST Pass"
+        price={sstPrice}
+        was={Number(sx.originalPrice) || 599}
+        months={sstMonths}
+        status={sstStatus}
+        highlight={focus === 'sst'}
+        perks={['Every Social Science chapter and lesson', 'Live map boards, clues and story mysteries', 'Yaad Hai? recaps and practice']}
+        action={sstEnd ? 'See my SST Pass' : (allOpen || sx.hasPass) ? 'See SST Pass' : `Get SST Pass ₹${sstPrice}`}
+        onAction={() => navigate('/sst-pro')}
+      />
+    ),
+  };
+  const first = cards[focus] ? focus : getLastWorld(user);
+  const order = [first, ...['science', 'gita', 'sst'].filter((w) => w !== first)];
+
   return (
     <div className={`w-full font-sans bg-[#F5F3FF] ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
       <div className={isMobile ? 'px-4 pt-4' : 'max-w-3xl mx-auto pt-4 pb-10'}>
@@ -86,43 +143,7 @@ export default function PlansPage({ isMobile = true }) {
         <p className="text-[14px] font-semibold text-slate-500">Each world is bought on its own.</p>
 
         <div className="mt-5 space-y-5">
-          <Card
-            tone="blue"
-            title="Science Pro"
-            price={sciencePrice}
-            was={scienceWas}
-            status={scienceStatus}
-            highlight={focus === 'science'}
-            perks={['Every Science chapter and lesson', 'Stories, boards, quizzes and revision', 'Your class, plus every other class']}
-            action={st === 'pass' ? 'See my Science Pro' : allOpen ? 'See Science Pro' : `Get Science Pro ₹${sciencePrice}`}
-            onAction={() => navigate('/subscription')}
-          />
-          <Card
-            tone="orange"
-            title="Gita chapters"
-            price={gitaPrice}
-            was={Number(g.originalPrice) || 599}
-            term="per chapter · pay once, yours for good"
-            status={gitaStatus}
-            highlight={focus === 'gita'}
-            perks={['Every lesson and shloka in the chapter', 'Recorded audio for every line', 'For every class']}
-            action={g.hasPass ? 'See Gita chapters' : `Unlock chapters ₹${gitaPrice} each`}
-            onAction={() => navigate('/gita-pro')}
-          />
-          {sstLive && (
-            <Card
-              tone="teal"
-              title="SST Pass"
-              price={sstPrice}
-              was={Number(sx.originalPrice) || 599}
-              months={sstMonths}
-              status={sstStatus}
-              highlight={focus === 'sst'}
-              perks={['Every Social Science chapter and lesson', 'Live map boards, clues and story mysteries', 'Yaad Hai? recaps and practice']}
-              action={sstEnd ? 'See my SST Pass' : (allOpen || sx.hasPass) ? 'See SST Pass' : `Get SST Pass ₹${sstPrice}`}
-              onAction={() => navigate('/sst-pro')}
-            />
-          )}
+          {order.map((w) => cards[w])}
         </div>
         <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>
       </div>
