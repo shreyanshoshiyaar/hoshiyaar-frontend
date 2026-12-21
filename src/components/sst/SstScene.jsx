@@ -54,8 +54,15 @@ export default function SstScene({ scene, state, view, cast, durationMs = 700, f
         if (u >= 1) tween.current = null;
       }
       shown.current = st;
+      const paint = () => { box.current.innerHTML = renderScene({ scene, state: shown.current, view, cast }, still ? 0 : (performance.now() - t0.current) / 1000); };
       try {
-        box.current.innerHTML = renderScene({ scene, state: st, view, cast }, still ? 0 : (performance.now() - t0.current) / 1000);
+        try { paint(); } catch (e) {
+          // Halfway between two values the drawing may have nothing to show (item 1 -> 2 passes "item 1.5"):
+          // go straight to the new picture instead of freezing on the old one
+          if (!moving) throw e;
+          shown.current = tw.to; tween.current = null; moving = false;
+          paint();
+        }
       } catch (e) {
         if (!failed.current) { failed.current = true; onError?.(e); }
         stopped = true;
