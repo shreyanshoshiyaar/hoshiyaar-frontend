@@ -706,7 +706,9 @@ const UserAnalytics = () => {
             <div className="text-[11px] text-slate-400 font-semibold mt-3 pt-2 border-t border-slate-50">{foot}</div>
           </div>
         );
-        const t = ins.today || {}, n = ins.newWeek || {}, l = ins.leads || {}, g = ins.gita || {}, e = ins.exam || {};
+        const t = ins.today || {}, n = ins.newWeek || {}, l = ins.leads || {}, g = ins.gita || {}, e = ins.exam || {}, s = ins.sst || {};
+        const sTr = s.trials || {}, sPa = s.pass || {};
+        const sClasses = Object.entries(s.byClass || {}).sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true })).map(([c, k]) => `Class ${c}: ${k}`).join(' · ');
         const er = e.reports || {};
         return (
           <>
@@ -742,6 +744,46 @@ const UserAnalytics = () => {
               pill={`of ${l.endedRecently ?? 0} trials ended in 14 days`}
               pillClass="bg-rose-50 text-rose-700"
               foot="Trial over, no Pro, but opened the app again after it ended: offer them ₹99 now"
+            />
+          </div>
+
+          {/* SST world */}
+          <div className="flex items-center gap-2 mt-1 mb-2">
+            <span className="text-sm font-black text-slate-700">🗺️ Social Science (SST)</span>
+            <span className="text-[11px] font-semibold text-slate-400">last 7 days · students only</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4" data-sst-insights>
+            <Card
+              label="SST players (7 days)"
+              value={s.week ?? 0}
+              valueClass="text-cyan-700"
+              pill={`${s.today ?? 0} today`}
+              pillClass="bg-cyan-50 text-cyan-800"
+              foot={`Played an SST lesson · ${s.allTime ?? 0} all time${sClasses ? ` · ${sClasses}` : ''}`}
+            />
+            <Card
+              label="SST trials started (7 days)"
+              value={sTr.week ?? 0}
+              valueClass="text-sky-600"
+              pill={`${sTr.usedAll ?? 0} used all ${sTr.lessonCap ?? 10} lessons`}
+              pillClass="bg-sky-50 text-sky-700"
+              foot={`${sTr.total ?? 0} trials all time · ${sTr.endedNoPass ?? 0} ended without buying the SST Pass`}
+            />
+            <Card
+              label="SST Pass sold"
+              value={sPa.paid ?? 0}
+              valueClass="text-emerald-600"
+              pill={`${sPa.week ?? 0} in 7 days`}
+              pillClass="bg-emerald-50 text-emerald-700"
+              foot={`Paid on Play or the website · ${sPa.active ?? 0} active now · ${sPa.admin ?? 0} given by admin`}
+            />
+            <Card
+              label="Most played SST chapter (7 days)"
+              value={s.topChapter ? s.topChapter.count : 0}
+              valueClass="text-indigo-600"
+              pill={`of ${s.opensWeek ?? 0} lesson opens`}
+              pillClass="bg-indigo-50 text-indigo-700"
+              foot={s.topChapter ? `Class ${s.topChapter.className} · ${s.topChapter.title}` : 'No SST lessons played this week'}
             />
           </div>
 
