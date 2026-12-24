@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AuthLayout from './AuthLayout';
 import authService from '../../services/authService.js';
+import { cleanMsg } from '../../utils/cleanMsg.js';
 
 const ForgotPassword = () => {
   const [step, setStep] = useState(1);
@@ -66,7 +67,7 @@ const ForgotPassword = () => {
       setResendCount(0);
     } catch (err) {
       console.error("OTP Send Error:", err);
-      setError(err.response?.data?.message || err.message || 'Failed to send OTP via WhatsApp. Please try again.');
+      setError(cleanMsg(err.response?.data?.message || err.message, 'Failed to send OTP via WhatsApp. Please try again.'));
     } finally {
       setIsLoading(false);
     }

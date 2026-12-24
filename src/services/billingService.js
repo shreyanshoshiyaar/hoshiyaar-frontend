@@ -60,8 +60,10 @@ export async function openAppRazorpay(options) {
   } catch (err) {
     let info = {};
     try { info = JSON.parse(String(err?.message || err?.code || '{}')); } catch (_) {}
-    const message = String(info.description || err?.message || '');
-    throw { cancelled: Number(info.code) === 0 || /cancel/i.test(message), message };
+    const raw = info.description ?? info.reason ?? (info.code === undefined ? err?.message : '');
+    const message = typeof raw === 'string' && !/^(undefined|null)$/i.test(raw.trim()) ? raw : '';
+    // Code 0 / "cancelled" = the student closed the checkout: not an error to show
+    throw { cancelled: Number(info.code) === 0 || /cancel/i.test(message) || /cancel/i.test(String(info.reason || '')), message };
   }
 }
 

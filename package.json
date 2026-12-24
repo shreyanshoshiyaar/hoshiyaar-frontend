@@ -12,7 +12,7 @@
     "start": "node server.js",
     "lint": "eslint .",
     "preview": "vite preview",
-    "postinstall": "node scripts/patch-native-purchases.cjs"
+    "postinstall": "node scripts/patch-native-purchases.cjs && node scripts/patch-razorpay.cjs"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "7.0.1",

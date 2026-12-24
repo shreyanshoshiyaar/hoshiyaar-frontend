@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchLessonItemsByModule } from '../../../services/lessons';
 import SimpleLoading from '../../ui/SimpleLoading.jsx';
+import { cleanMsg } from '../../../utils/cleanMsg.js';
 
 function ConceptView({ item }) {
   return (
@@ -147,7 +148,7 @@ export default function LessonPlayer() {
         setItems(data);
         setIndex(0);
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(cleanMsg(e?.message, 'Could not load this lesson. Please check your internet and try again.')))
       .finally(() => isMounted && setLoading(false));
     return () => { isMounted = false; };
   }, [moduleNumber]);

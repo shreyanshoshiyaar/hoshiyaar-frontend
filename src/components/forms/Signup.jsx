@@ -4,6 +4,7 @@ import AuthLayout from './AuthLayout';
 import authService from '../../services/authService.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { CLASS_CHOICES, classLabel } from '../../utils/classLevel.js';
+import { cleanMsg } from '../../utils/cleanMsg.js';
 
 const Signup = () => {
   const [step, setStep] = useState(1);
@@ -99,7 +100,7 @@ const Signup = () => {
       setResendCount(0);
     } catch (err) {
       console.error("OTP Send Error:", err);
-      setError(err.response?.data?.message || err.message || 'Failed to send OTP via WhatsApp. Please try again.');
+      setError(cleanMsg(err.response?.data?.message || err.message, 'Failed to send OTP via WhatsApp. Please try again.'));
     } finally {
       setIsLoading(false);
     }

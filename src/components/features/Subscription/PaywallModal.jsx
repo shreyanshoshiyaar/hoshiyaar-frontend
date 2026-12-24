@@ -10,6 +10,7 @@ import { vibrateSuccess } from '../../../utils/vibrationService.js';
 import { getApiBase } from '../../../utils/apiBase.js';
 import { clarityEvent } from '../../../utils/clarity.js';
 import { metaBrowser } from '../../../utils/metaBrowser.js';
+import { cleanMsg } from '../../../utils/cleanMsg.js';
 
 // Phone browsers: Razorpay's popup can get stuck on "Processing your payment" (bank pages and UPI
 // apps can't return to a popup), so there Razorpay redirects to our server and back instead
@@ -63,8 +64,11 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
   const FALLBACK_PLAN = { code: W.planCode, amount: 99, discountedFrom: 599 };
 
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [infoMsg, setInfoMsg] = useState('');
+  // Never show "undefined", "null", "[object Object]" or a raw technical error to a child or parent
+  const [errorMsg, setErrorMsgRaw] = useState('');
+  const [infoMsg, setInfoMsgRaw] = useState('');
+  const setErrorMsg = (m) => setErrorMsgRaw(m === '' ? '' : cleanMsg(m, 'Payment failed. Please try again.'));
+  const setInfoMsg = (m) => setInfoMsgRaw(m === '' ? '' : cleanMsg(m, ''));
   const [plan, setPlan] = useState(FALLBACK_PLAN);
   const [mockMode, setMockMode] = useState(false);
   // Server switch for Google Play's choice screen (Play or Razorpay) in the app
@@ -197,10 +201,12 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
           planCode: W.planCode
         });
         if (verifyRes.success) return finishSuccess();
+        if (await confirmWithServer({ quiet: true })) return;
         setErrorMsg(verifyRes.message || 'Payment verification failed.');
         setLoading(false);
       } catch (err) {
         if (!err.response || err.response.status >= 500) return confirmWithServer({ attempts: 3 });
+        if (await confirmWithServer({ quiet: true })) return;
         setErrorMsg(err.response?.data?.message || 'Payment verification error.');
         setLoading(false);
       }
@@ -247,11 +253,13 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
             planCode: W.planCode
           });
           if (verifyRes.success) return finishSuccess();
+          if (await confirmWithServer({ quiet: true })) return;
           setErrorMsg(verifyRes.message || 'Payment verification failed.');
           setLoading(false);
         } catch (err) {
           // Paid, but the confirmation did not reach us: let the server check with Razorpay
           if (!err.response || err.response.status >= 500) return confirmWithServer({ attempts: 3 });
+          if (await confirmWithServer({ quiet: true })) return;
           setErrorMsg(err.response?.data?.message || 'Payment verification error.');
           setLoading(false);
         }
@@ -260,7 +268,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
       modal: { ondismiss: () => { confirmWithServer({ quiet: true }); } }
     });
     rzp.on('payment.failed', (response) => {
-      setErrorMsg(response?.error?.description || response?.error?.reason || 'Payment failed. Please try again.');
+      setErrorMsg(response?.error?.description || response?.error?.reason);
       setLoading(false);
     });
     rzp.open();
