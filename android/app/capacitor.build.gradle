@@ -15,6 +15,7 @@ dependencies {
     implementation project(':capacitor-push-notifications')
     implementation project(':capgo-capacitor-updater')
     implementation project(':capgo-native-purchases')
+    implementation project(':capacitor-razorpay')
 
 }
 apply from: "../../node_modules/cordova-clarity/src/android/build.gradle"

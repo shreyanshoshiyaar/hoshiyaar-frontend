@@ -3,7 +3,7 @@ import { trialTerms } from '../../../context/AccessContext.jsx';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useAccess } from '../../../context/AccessContext.jsx';
 import paymentService from '../../../services/paymentService.js';
-import { usesPlayBilling, playBillingAvailable, getPassOffers, pickPassOffer, buyPassWithPlay, PLAY_STORE_URL, PASS_PRODUCT_ID, GITA_PRODUCT_ID, SST_PRODUCT_ID } from '../../../services/billingService.js';
+import { usesPlayBilling, playBillingAvailable, getPassOffers, pickPassOffer, buyPassWithPlay, openAppRazorpay, PLAY_STORE_URL, PASS_PRODUCT_ID, GITA_PRODUCT_ID, SST_PRODUCT_ID } from '../../../services/billingService.js';
 import { isUserAdmin } from '../../../utils/adminCheck.js';
 import GuestVerifyModal from '../../forms/GuestVerifyModal.jsx';
 import { vibrateSuccess } from '../../../utils/vibrationService.js';
@@ -67,6 +67,8 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
   const [infoMsg, setInfoMsg] = useState('');
   const [plan, setPlan] = useState(FALLBACK_PLAN);
   const [mockMode, setMockMode] = useState(false);
+  // Server switch for Google Play's choice screen (Play or Razorpay) in the app
+  const [playUserChoice, setPlayUserChoice] = useState(false);
   // Every price option Google Play returns for the pass, and the one being sold
   const [playOffers, setPlayOffers] = useState([]);
   // '' | 'opening' (Play sheet open) | 'processing' (paid, server confirming with Google)
@@ -95,6 +97,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
       const pass = cfg?.plans?.find(p => p.code === W.planCode);
       if (pass) setPlan(pass);
       setMockMode(Boolean(cfg?.mockMode));
+      setPlayUserChoice(Boolean(cfg?.playUserChoice));
     }).catch(() => {});
     if (playBilling) getPassOffers(W.productId).then(setPlayOffers);
   }, [isOpen, playBilling, gita, sst, access?.plan?.amount, access?.plan?.discountedFrom, access?.gita?.price, access?.sst?.price]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -147,9 +150,11 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
       offerToken: playOffer?.offerToken,
       productId: W.productId,
       chapterId: gita ? chapterId : '',
+      userChoice: playUserChoice,
       onProcessing: () => setStage('processing')
     });
     setStage('');
+    if (result.status === 'alternative') return payInAppWithRazorpay(result.token);
     if (result.status === 'success') return finishSuccess();
     if (result.status === 'pending') {
       setInfoMsg(result.message);
@@ -158,6 +163,51 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
       setErrorMsg(result.message);
     }
     setLoading(false);
+  };
+
+  // In the app, after the student picked our own payment on Google Play's choice screen.
+  // The order carries Google's token so the server can report the sale to Google.
+  const payInAppWithRazorpay = async (playToken) => {
+    try {
+      const chapter = gita ? { chapterId } : {};
+      const orderData = await paymentService.createOrder({ planCode: W.planCode, world, ...chapter, playExternalToken: playToken });
+      let response;
+      try {
+        response = await openAppRazorpay({
+          key: orderData.keyId,
+          amount: String(orderData.amountInPaise),
+          currency: orderData.currency || 'INR',
+          name: 'HoshiYaar',
+          description: gita && chapterTitle ? `Gita: ${chapterTitle}`.slice(0, 250) : W.rzp,
+          order_id: orderData.order_id || orderData.orderId,
+          prefill: { name: user?.name || '', contact: user?.phone || '', email: user?.email || '' },
+          theme: { color: gita ? '#EA580C' : sst ? '#0E4B5A' : '#2563EB' }
+        });
+      } catch (err) {
+        // Closed or failed; a UPI payment may still have gone through, so ask the server first
+        const paid = await confirmWithServer({ quiet: true });
+        if (!paid && !err?.cancelled) setErrorMsg(err?.message || 'Payment failed. Please try again.');
+        return;
+      }
+      try {
+        const verifyRes = await paymentService.verifyPayment({
+          orderId: response.razorpay_order_id || orderData.order_id || orderData.orderId,
+          paymentId: response.razorpay_payment_id,
+          signature: response.razorpay_signature,
+          planCode: W.planCode
+        });
+        if (verifyRes.success) return finishSuccess();
+        setErrorMsg(verifyRes.message || 'Payment verification failed.');
+        setLoading(false);
+      } catch (err) {
+        if (!err.response || err.response.status >= 500) return confirmWithServer({ attempts: 3 });
+        setErrorMsg(err.response?.data?.message || 'Payment verification error.');
+        setLoading(false);
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || err.message || 'Payment failed to start.');
+      setLoading(false);
+    }
   };
 
   const payWithRazorpay = async () => {

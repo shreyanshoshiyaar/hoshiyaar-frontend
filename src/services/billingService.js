@@ -41,6 +41,30 @@ export const usesPlayBilling = () => isNativeAndroid() || playPreview();
 export const playBillingAvailable = () =>
   playPreview() || (isNativeAndroid() && Capacitor.isPluginAvailable('NativePurchases'));
 
+// Google Play's choice screen (user choice billing): needs the patched purchase plugin and the
+// Razorpay plugin, both only in app builds from 4.13.77 on
+export const userChoiceReady = () =>
+  isNativeAndroid() && Capacitor.isPluginAvailable('NativePurchases') && Capacitor.isPluginAvailable('Checkout');
+
+/**
+ * Razorpay inside the Android app (native checkout, so UPI apps open properly). Resolves the
+ * { razorpay_payment_id, razorpay_order_id, razorpay_signature } Razorpay returns; rejects with
+ * { cancelled, message } when the student closes it or the payment fails.
+ */
+export async function openAppRazorpay(options) {
+  const { Checkout } = await import('capacitor-razorpay');
+  try {
+    const r = await Checkout.open(options);
+    const resp = typeof r?.response === 'string' ? JSON.parse(r.response) : (r?.response || {});
+    return resp;
+  } catch (err) {
+    let info = {};
+    try { info = JSON.parse(String(err?.message || err?.code || '{}')); } catch (_) {}
+    const message = String(info.description || err?.message || '');
+    throw { cancelled: Number(info.code) === 0 || /cancel/i.test(message), message };
+  }
+}
+
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.hoshiyaarlearning.app';
 
 /**
@@ -89,9 +113,10 @@ async function verifyWithServer(purchaseToken, productId = PASS_PRODUCT_ID, chap
 
 /**
  * Opens the Google Play purchase sheet for the 6-month pass, or one Gita chapter (productId GITA_PRODUCT_ID + chapterId).
- * Resolves { status: 'success' | 'pending' | 'cancelled' | 'error', message }
+ * Resolves { status: 'success' | 'pending' | 'cancelled' | 'error', message }, or
+ * { status: 'alternative', token } when the student picked our own payment on Google's choice screen.
  */
-export async function buyPassWithPlay(userId, { offerToken = '', onProcessing, productId = PASS_PRODUCT_ID, chapterId = '' } = {}) {
+export async function buyPassWithPlay(userId, { offerToken = '', onProcessing, productId = PASS_PRODUCT_ID, chapterId = '', userChoice = false } = {}) {
   const passName = isGita(productId) ? 'chapter' : 'pass';
   if (isGita(productId)) setPendingChapter(chapterId);
   if (!isNativeAndroid()) {
@@ -107,7 +132,9 @@ export async function buyPassWithPlay(userId, { offerToken = '', onProcessing, p
       // Becomes obfuscatedAccountId, which the server checks so a token cannot move between accounts
       appAccountToken: String(userId),
       isConsumable: false,
-      autoAcknowledgePurchases: false
+      autoAcknowledgePurchases: false,
+      // Google shows its choice screen (Play or our own payment) where the student is eligible
+      userChoiceBilling: Boolean(userChoice && userChoiceReady())
     });
   } catch (err) {
     const code = String(err?.code || '');
@@ -123,6 +150,13 @@ export async function buyPassWithPlay(userId, { offerToken = '', onProcessing, p
       return { status: 'pending', message: `Payment is pending. ${isGita(productId) ? 'The chapter' : 'The pass'} unlocks as soon as it completes.` };
     }
     return { status: 'error', message: msg || 'Google Play could not start the purchase.' };
+  }
+
+  // Picked our own payment on Google's choice screen: the caller takes it with Razorpay
+  if (transaction?.userChoice === 'alternative') {
+    return transaction.externalTransactionToken
+      ? { status: 'alternative', token: transaction.externalTransactionToken }
+      : { status: 'error', message: 'Google Play did not return a payment token. Please try again.' };
   }
 
   // purchaseProduct only resolves for completed purchases; pending ones reject above
