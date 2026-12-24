@@ -2200,7 +2200,10 @@ const LearnDashboard = ({ onboardingData }) => {
   const inGitaChapter = activeTab === 'learn' && findActiveChapter()?.world === 'gita';
   // In an SST chapter: the SST trial bar (never the Science offer or trial)
   const inSstChapter = activeTab === 'learn' && findActiveChapter()?.world === 'sst';
-  const popupWorld = activeTab === 'gita' || inGitaChapter ? 'gita' : 'science';
+  // Each world has its own pop-up; on a map, wait until the chapter (so its world) is known,
+  // or the Science pop-up could open over an SST map while it loads
+  const popupWorld = activeTab === 'gita' || inGitaChapter ? 'gita' : (activeTab === 'sst' || inSstChapter) ? 'sst' : 'science';
+  const popupWorldKnown = activeTab !== 'learn' || Boolean(findActiveChapter());
   const desktopBars = !isMobileLayout ? (
     inSstChapter ? (
     <div className="grid grid-cols-1 xl:grid-cols-2 xl:[&:has(>:only-child)]:grid-cols-1 empty:hidden">
@@ -2233,7 +2236,7 @@ const LearnDashboard = ({ onboardingData }) => {
       {/* The app's one pop-up: the limited time offer, on Home and Learn, every 15 minutes */}
       {/* The pop-up follows the world the learner is in: Science Pro offer in Science, Gita Pro in Gita.
           Not on the two-world Home (no world picked yet); the old single-world Home keeps the Science offer. */}
-      <ProOfferHost active={(['learn', 'science', 'gita'].includes(activeTab) && !inSstChapter) || (activeTab === 'home' && !gitaLive)} world={popupWorld} access={access} />
+      <ProOfferHost active={popupWorldKnown && (['learn', 'science', 'gita', 'sst'].includes(activeTab) || (activeTab === 'home' && !gitaLive))} world={popupWorld} access={access} />
       <div className="bg-gradient-to-b from-[#E6F2FF] to-[#F7FBFF] h-screen flex flex-col md:flex-row overflow-hidden" style={{ height: '100dvh' }}>
         {/* Mobile Header */}
         {/* Mobile Header Removed Per Request */}

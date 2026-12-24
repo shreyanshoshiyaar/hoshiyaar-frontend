@@ -82,6 +82,15 @@ public class MainActivity extends BridgeActivity {
                     logger().logEvent(AppEventsConstants.EVENT_NAME_SUBSCRIBE, value, p);
                 } catch (Exception e) { e.printStackTrace(); }
             }
+
+            // Funnel events (paywall_seen_v2, ask_parent_tap, ...): a short name, letters, digits and _ only
+            @android.webkit.JavascriptInterface
+            public void logCustom(String name) {
+                try {
+                    if (name == null || !name.matches("[a-z0-9_]{1,40}")) return;
+                    logger().logEvent(name);
+                } catch (Exception e) { e.printStackTrace(); }
+            }
         }, "NativeFB");
 
         // Javascript bridge to open this app's page in phone Settings (to allow the microphone

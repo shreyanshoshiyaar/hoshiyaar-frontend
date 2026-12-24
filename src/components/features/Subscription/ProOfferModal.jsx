@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useServerNow } from '../../../hooks/useServerNow.js';
 import { clarityEvent } from '../../../utils/clarity.js';
+import { funnelEvent } from '../../../utils/funnel.js';
+import { askParentOnWhatsApp } from '../../../utils/askParent.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { getIntroVideoUrl, hasSeenIntro, isIntroOpen, INTRO_CLOSED_EVENT } from '../../../utils/onboardingVideo.js';
 import { GitaOfferModal, gitaFreeLeft } from '../../worlds/GitaOffer.jsx';
-
-const pad = (n) => String(n).padStart(2, '0');
 
 // The offer runs while Admin → Payments has an end time in the future
 export const offerEndsAtMs = (access) => {
@@ -20,24 +19,40 @@ export const offerRunning = (access, now = Date.now()) => {
   return Boolean(ends && ends > now);
 };
 
-// How often: every 15 minutes, counted from when the student last closed it
-// (each world keeps its own clock, so the Science and Gita pop-ups never stack)
-const LAST_KEY = { science: 'hy_pro_offer_last', gita: 'hy_gita_offer_last' };
-const EVERY_MS = 15 * 60 * 1000;
+// How often: Science and SST once a day; Gita every 15 minutes, counted from when the student last closed it.
+// Each world keeps its own clock, so the pop-ups never stack.
+const LAST_KEY = { science: 'hy_pro_offer_last', gita: 'hy_gita_offer_last', sst: 'hy_sst_offer_last' };
+const GITA_EVERY_MS = 15 * 60 * 1000;
 const lastShown = (world) => { try { return Number(localStorage.getItem(LAST_KEY[world])) || 0; } catch (_) { return 0; } };
 const markNow = (world) => { try { localStorage.setItem(LAST_KEY[world], String(Date.now())); } catch (_) {} };
+const unmark = (world, prev) => { try { if (prev) localStorage.setItem(LAST_KEY[world], String(prev)); else localStorage.removeItem(LAST_KEY[world]); } catch (_) {} };
+// Another pop-up is open (language choice, sign-up...): the offer waits, so two never stack
+const otherDialogOpen = () => {
+  try { return Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).some((el) => !el.closest('[data-offer-popup]') && el.getClientRects().length > 0); } catch (_) { return false; }
+};
+const dayOf = (ms) => new Date(ms).toDateString();
+const due = (world) => {
+  const last = lastShown(world);
+  if (world === 'gita') return Date.now() - last >= GITA_EVERY_MS;
+  return !last || dayOf(last) !== dayOf(Date.now());
+};
+
+// Science: any learner without Pro (the offer end date no longer matters). SST: no SST Pass yet.
+const scienceDue = (access) => Boolean(access && access.state !== 'pass' && access.state !== 'open' && !access.hasPass);
+const sstDue = (access) => Boolean(access?.sst && !access.sst.hasPass);
 
 /**
- * The app's one pop-up, for the world the learner is in (Home follows the world picked last):
- *   science  the limited time offer for Science Pro, while an offer runs (Admin → Payments) and there is no Pro
- *   gita     Gita Pro, while the learner has no Gita Pro
- * Shown the first time they get there and then every 15 minutes (counted from when they last closed it),
- * including while they stay on the page.
+ * The pop-up of the world the learner is in (Home follows the world picked last):
+ *   science  Science Pro, once a day, for learners without Pro
+ *   sst      the SST Pass, once a day, for learners without it
+ *   gita     Gita, every 15 minutes, while the learner has free Gita lessons
+ * Never shown over the onboarding video.
  */
 export function ProOfferHost({ active, access, world = 'science' }) {
   const [open, setOpen] = useState(false);
+  const prevMark = useRef(0);
   const gita = world === 'gita';
-  const running = gita ? Boolean(access?.gita && gitaFreeLeft(access.gita)) : offerRunning(access);
+  const running = gita ? Boolean(access?.gita && gitaFreeLeft(access.gita)) : world === 'sst' ? sstDue(access) : scienceDue(access);
   const { user } = useAuth();
   const userId = user?._id ? String(user._id) : '';
 
@@ -54,15 +69,17 @@ export function ProOfferHost({ active, access, world = 'science' }) {
     };
     const check = async () => {
       if (timer || stopped || document.visibilityState === 'hidden') return;
-      if (Date.now() - lastShown(world) < EVERY_MS) return;
+      if (!due(world)) return;
       if (await videoFirst()) return;
-      if (timer || stopped) return;
+      if (timer || stopped || otherDialogOpen()) return;
+      // A short wait, so a pop-up the page opens on arrival (language choice) comes first
       timer = setTimeout(() => {
         timer = null;
-        if (stopped || isIntroOpen()) return;
+        if (stopped || isIntroOpen() || otherDialogOpen()) return;
+        prevMark.current = lastShown(world);
         markNow(world);
         setOpen(true);
-      }, 900);
+      }, 2500);
     };
     const afterVideo = () => setTimeout(check, 1500);
     check();
@@ -78,26 +95,23 @@ export function ProOfferHost({ active, access, world = 'science' }) {
     };
   }, [active, running, open, userId, world]);
 
-  // Moving to the other world closes the pop-up of the one left behind
+  // Moving to another world closes the pop-up of the one left behind
   useEffect(() => { setOpen(false); }, [world]);
 
-  const close = () => { markNow(world); setOpen(false); };
-  return gita
-    ? <GitaOfferModal isOpen={open && active} onClose={close} access={access} />
-    : <ProOfferModal isOpen={open && active} onClose={close} access={access} />;
-}
+  // Another pop-up opened on top: step aside, and come back once it is closed (not counted as shown)
+  useEffect(() => {
+    if (!open) return;
+    const id = setInterval(() => {
+      if (otherDialogOpen()) { unmark(world, prevMark.current); setOpen(false); }
+    }, 400);
+    return () => clearInterval(id);
+  }, [open, world]);
 
-const Box = ({ value, label }) => (
-  <div className="flex flex-col items-center">
-    <div className="relative w-[52px] h-[50px] rounded-xl bg-[#1A0B2E] border border-[#FCD34D]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_6px_14px_rgba(0,0,0,0.35)] flex items-center justify-center overflow-hidden">
-      <span className="absolute left-0 right-0 top-1/2 h-px bg-black/40" aria-hidden="true" />
-      <span key={value} className="relative text-[26px] font-black tabular-nums leading-none text-[#FDE68A] animate-[offerTick_0.35s_ease-out]">
-        {value}
-      </span>
-    </div>
-    <span className="mt-1 text-[10px] font-black uppercase tracking-[0.14em] text-amber-200/80">{label}</span>
-  </div>
-);
+  const close = () => { markNow(world); setOpen(false); };
+  if (gita) return <GitaOfferModal isOpen={open && active} onClose={close} access={access} />;
+  if (world === 'sst') return <SstOfferModal isOpen={open && active} onClose={close} access={access} />;
+  return <ProOfferModal isOpen={open && active} onClose={close} access={access} />;
+}
 
 // Drawn crown (no emoji)
 const Crown = ({ className = '' }) => (
@@ -123,78 +137,81 @@ const Tick = () => (
   </span>
 );
 
-const Colon = () => <span className="mt-3 text-xl font-black text-[#FCD34D]/70">:</span>;
+const WhatsAppIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-[22px] h-[22px]" aria-hidden="true">
+    <path fill="#fff" d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.3 21.7l4.8-1.3A9.8 9.8 0 1 0 12 2.2Zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 20Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.7 2.7 0 0 0-.9 2c0 1.2.9 2.4 1 2.5.1.2 1.8 2.7 4.3 3.8 1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.7-.5Z"/>
+  </svg>
+);
+
+const THEME = {
+  science: {
+    frame: 'from-[#FDE68A] via-[#F59E0B] to-[#B45309]', glow: 'shadow-[0_24px_70px_rgba(245,158,11,0.35)]',
+    body: 'from-[#3B0764] via-[#4C1D95] to-[#1E1B4B]', soft: 'text-indigo-200', blobA: 'bg-[#F59E0B]/25', blobB: 'bg-[#A855F7]/30',
+    product: 'HoshiYaar Pro', what: 'every Science chapter', subject: 'Science', path: '/subscription?offer=1',
+    seen: 'paywall_seen_v2', ask: 'ask_parent_tap',
+  },
+  sst: {
+    frame: 'from-[#A5F3FC] via-[#22D3EE] to-[#0E7490]', glow: 'shadow-[0_24px_70px_rgba(34,211,238,0.3)]',
+    body: 'from-[#06303A] via-[#0E4B5A] to-[#13697D]', soft: 'text-cyan-100', blobA: 'bg-[#FCD34D]/20', blobB: 'bg-[#22D3EE]/25',
+    product: 'SST Pass', what: 'every SST chapter', subject: 'SST', path: '/sst-pro',
+    seen: 'sst_paywall_seen_v2', ask: 'sst_ask_parent_tap',
+  },
+};
 
 /**
- * Limited time offer pop-up: Pro price against the struck-through price, and a live countdown
- * to the end time set in Admin → Payments. "Grab the offer" opens the Pro page with checkout.
+ * The once-a-day pop-up for Science Pro or the SST Pass, written for the parent: why it helps (the unit test),
+ * the price and how long it lasts (Admin → Payments), a way to unlock, and "Ask Mumma/Papa" on WhatsApp.
  */
-export default function ProOfferModal({ isOpen, onClose, access }) {
+function ParentOffer({ world, isOpen, onClose, access }) {
   const navigate = useNavigate();
-  const now = useServerNow();
   const [leaving, setLeaving] = useState(false);
+  const T = THEME[world];
+  const sst = world === 'sst';
 
-  useEffect(() => { if (isOpen) { setLeaving(false); clarityEvent('paywall_seen'); } }, [isOpen]);
-
-  const ends = offerEndsAtMs(access);
-  const msLeft = Math.max(0, ends - now);
-
-  // The offer ran out while the pop-up was open
   useEffect(() => {
-    if (isOpen && ends && msLeft <= 0) onClose?.();
-  }, [isOpen, ends, msLeft, onClose]);
+    if (!isOpen) return;
+    setLeaving(false);
+    clarityEvent('paywall_seen');
+    funnelEvent(T.seen);
+  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!isOpen || !ends) return null;
+  if (!isOpen) return null;
+
+  const price = Number(sst ? access?.sst?.price : access?.plan?.amount) || 99;
+  const was = Number(sst ? access?.sst?.originalPrice : access?.plan?.discountedFrom) || 0;
+  const days = Number(sst ? access?.sst?.durationDays : access?.plan?.durationDays) || 180;
+  const months = Math.max(1, Math.round(days / 30));
+  const lessonsDone = sst
+    ? (Number(access?.sst?.trialLessonsUsed) || (access?.sst?.playedModuleIds || []).length || 0)
+    : (Number(access?.lessonsUsed) || 0);
 
   const close = () => {
     if (leaving) return;
     setLeaving(true);
     setTimeout(() => onClose?.(), 260);
   };
-  const grab = () => {
-    onClose?.();
-    navigate('/subscription?offer=1');
+  const unlock = () => { onClose?.(); navigate(T.path); };
+  const ask = () => {
+    funnelEvent(T.ask);
+    askParentOnWhatsApp({ world, lessonsDone, price, months });
   };
-
-  const price = Number(access?.plan?.amount) || 99;
-  const was = Number(access?.plan?.discountedFrom) || 0;
-  const off = was > price ? Math.round((1 - price / was) * 100) : 0;
-  const months = Math.round((Number(access?.plan?.durationDays) || 180) / 30);
-
-  const total = Math.floor(msLeft / 1000);
-  const d = Math.floor(total / 86400);
-  const h = Math.floor((total % 86400) / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const lastDay = msLeft < 24 * 3600 * 1000;
 
   return (
     <div
       onClick={close}
       className={`fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 select-none transition-opacity duration-300 ${leaving ? 'opacity-0' : 'opacity-100'}`}
     >
-      <style>{`
-        @keyframes offerTick{0%{transform:translateY(-35%);opacity:0}100%{transform:translateY(0);opacity:1}}
-        @keyframes offerPop{0%{transform:scale(.8) translateY(20px);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1) translateY(0);opacity:1}}
-        @keyframes offerShine{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(320%) skewX(-20deg)}}
-        @keyframes offerWiggle{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.06)}}
-        @keyframes offerGlow{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.55)}50%{box-shadow:0 0 0 10px rgba(251,191,36,0)}}
-      `}</style>
-
+      <style>{`@keyframes offerPop{0%{transform:scale(.8) translateY(20px);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1) translateY(0);opacity:1}}`}</style>
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Limited time offer"
-        className={`relative w-full max-w-[340px] rounded-[30px] p-[2.5px] bg-gradient-to-br from-[#FDE68A] via-[#F59E0B] to-[#B45309] shadow-[0_24px_70px_rgba(245,158,11,0.35)] transition-all duration-300 ${leaving ? 'scale-90 opacity-0' : 'animate-[offerPop_0.5s_ease-out]'}`}
+        aria-label={`${T.product} for your unit test`}
+        data-offer-popup={world}
+        className={`relative w-full max-w-[340px] rounded-[30px] p-[2.5px] bg-gradient-to-br ${T.frame} ${T.glow} transition-all duration-300 ${leaving ? 'scale-90 opacity-0' : 'animate-[offerPop_0.5s_ease-out]'}`}
       >
-        {/* Ribbon */}
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap px-4 py-1.5 rounded-full bg-gradient-to-r from-[#FDE68A] via-[#FCD34D] to-[#F59E0B] text-[#3B0764] text-[12px] font-black uppercase tracking-[0.16em] shadow-[0_6px_16px_rgba(245,158,11,0.5)] animate-[offerGlow_1.6s_ease-in-out_infinite]">
-          Limited time offer
-        </div>
-
-        <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-b from-[#3B0764] via-[#4C1D95] to-[#1E1B4B] px-5 pt-7 pb-4 text-center text-white">
-          <span className="pointer-events-none absolute -top-12 -right-10 w-44 h-44 rounded-full bg-[#F59E0B]/25 blur-3xl" aria-hidden="true" />
-          <span className="pointer-events-none absolute -bottom-12 -left-10 w-44 h-44 rounded-full bg-[#A855F7]/30 blur-3xl" aria-hidden="true" />
+        <div className={`relative overflow-hidden rounded-[28px] bg-gradient-to-b ${T.body} px-5 pt-6 pb-4 text-center text-white`}>
+          <span className={`pointer-events-none absolute -top-12 -right-10 w-44 h-44 rounded-full ${T.blobA} blur-3xl`} aria-hidden="true" />
+          <span className={`pointer-events-none absolute -bottom-12 -left-10 w-44 h-44 rounded-full ${T.blobB} blur-3xl`} aria-hidden="true" />
 
           <button
             type="button"
@@ -206,56 +223,41 @@ export default function ProOfferModal({ isOpen, onClose, access }) {
           </button>
 
           <div className="relative">
-            <Crown className="mx-auto w-14 h-11 drop-shadow-[0_4px_10px_rgba(245,158,11,0.5)] animate-[offerWiggle_1.8s_ease-in-out_infinite]" />
-            <h3 className="mt-1.5 text-[22px] font-black leading-tight">
-              Get <span className="bg-gradient-to-r from-[#FDE68A] to-[#F59E0B] bg-clip-text text-transparent">HoshiYaar Pro</span>
+            <Crown className="mx-auto w-12 h-9 drop-shadow-[0_4px_10px_rgba(245,158,11,0.5)]" />
+            <h3 className="mt-2 text-[23px] font-black leading-[1.15]">
+              Unit test coming?
+              <span className="block bg-gradient-to-r from-[#FDE68A] to-[#F59E0B] bg-clip-text text-transparent">Revise the chapter yourself.</span>
             </h3>
-            <p className="text-[13px] font-semibold text-indigo-200">Every chapter, every lesson · {months} months</p>
 
-            {/* Price: offer price first, then the old price struck through and the discount */}
-            <div className="mt-3 flex items-center justify-center gap-3">
-              <span className="text-[54px] font-black leading-none bg-gradient-to-b from-[#FEF3C7] to-[#FBBF24] bg-clip-text text-transparent">₹{price}</span>
-              {off > 0 && (
-                <span className="flex flex-col items-start gap-1">
-                  <span className="text-[19px] font-bold leading-none text-white/55 line-through decoration-[#F87171] decoration-[2.5px]">₹{was}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#22C55E] text-white text-[12.5px] font-black shadow-md">{off}% OFF</span>
-                </span>
-              )}
+            {/* Price and how long it lasts, from Admin → Payments */}
+            <div className="mt-3 flex items-end justify-center gap-2.5">
+              <span className="text-[44px] font-black leading-none bg-gradient-to-b from-[#FEF3C7] to-[#FBBF24] bg-clip-text text-transparent">₹{price}</span>
+              {was > price && <span className="mb-1.5 text-[18px] font-bold leading-none text-white/55 line-through decoration-[#F87171] decoration-[2.5px]">₹{was}</span>}
             </div>
-            <p className="mt-1.5 text-[12.5px] font-bold text-indigo-200">
-              {off > 0 && <>You save <span className="text-[#86EFAC] font-black">₹{was - price}</span> · </>}just ₹{Math.round(price / months)} a month
-            </p>
+            <p className={`mt-1 text-[13px] font-bold ${T.soft}`}>{T.product} · {months} months · all {T.subject} chapters</p>
 
-            {/* What they get */}
             <div className="mt-3 mx-auto w-fit flex flex-col gap-1.5 text-left">
-              <span className="flex items-center gap-2 text-[13px] font-bold text-white/90"><Tick />Every chapter and lesson unlocked</span>
-              <span className="flex items-center gap-2 text-[13px] font-bold text-white/90"><Tick />Comics, blackboard and quizzes</span>
+              <span className="flex items-center gap-2 text-[13px] font-bold text-white/90"><Tick />Every lesson, as many times as you like</span>
+              <span className="flex items-center gap-2 text-[13px] font-bold text-white/90"><Tick />Story, board and practice questions</span>
               <span className="flex items-center gap-2 text-[13px] font-bold text-white/90"><Tick />One-time payment, no auto-renewal</span>
             </div>
 
-            {/* Countdown */}
-            <p className={`mt-3.5 text-[12px] font-black uppercase tracking-[0.14em] ${lastDay ? 'text-[#FCA5A5] animate-pulse' : 'text-amber-200'}`}>
-              {lastDay ? 'Last day! Offer ends in' : 'Offer ends in'}
-            </p>
-            <div className="mt-2 flex items-start justify-center gap-1.5" role="timer">
-              {d > 0 && (<><Box value={pad(d)} label="Days" /><Colon /></>)}
-              <Box value={pad(h)} label="Hrs" />
-              <Colon />
-              <Box value={pad(m)} label="Mins" />
-              <Colon />
-              <Box value={pad(s)} label="Secs" />
-            </div>
-
-            {/* Buy */}
             <button
               type="button"
-              onClick={grab}
-              className="relative overflow-hidden mt-4 w-full h-[54px] rounded-full bg-gradient-to-b from-[#FCD34D] to-[#F59E0B] text-[#3B0764] text-[18px] font-black shadow-[0_5px_0_0_#B45309,0_12px_24px_rgba(245,158,11,0.4)] active:translate-y-[3px] active:shadow-[0_2px_0_0_#B45309] transition-all cursor-pointer"
+              onClick={ask}
+              data-ask-parent
+              className="mt-4 w-full h-[52px] rounded-full bg-[#22C55E] text-white text-[17px] font-black shadow-[0_5px_0_0_#15803D,0_12px_24px_rgba(34,197,94,0.35)] active:translate-y-[3px] active:shadow-[0_2px_0_0_#15803D] transition-all cursor-pointer flex items-center justify-center gap-2"
             >
-              <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/50 animate-[offerShine_2.4s_ease-in-out_infinite]" aria-hidden="true" />
-              <span className="relative">Grab the offer at ₹{price} →</span>
+              <WhatsAppIcon />Ask Mumma/Papa
             </button>
-            <button type="button" onClick={close} className="mt-2.5 text-[13px] font-semibold text-indigo-200/80 cursor-pointer">
+            <button
+              type="button"
+              onClick={unlock}
+              className="mt-2.5 w-full h-[48px] rounded-full bg-gradient-to-b from-[#FCD34D] to-[#F59E0B] text-[#3B0764] text-[16px] font-black shadow-[0_4px_0_0_#B45309] active:translate-y-[3px] active:shadow-[0_1px_0_0_#B45309] transition-all cursor-pointer"
+            >
+              Unlock {T.subject} for ₹{price}
+            </button>
+            <button type="button" onClick={close} className={`mt-2.5 text-[13px] font-semibold ${T.soft} opacity-80 cursor-pointer`}>
               Maybe later
             </button>
           </div>
@@ -264,3 +266,6 @@ export default function ProOfferModal({ isOpen, onClose, access }) {
     </div>
   );
 }
+
+export default function ProOfferModal(props) { return <ParentOffer world="science" {...props} />; }
+export function SstOfferModal(props) { return <ParentOffer world="sst" {...props} />; }

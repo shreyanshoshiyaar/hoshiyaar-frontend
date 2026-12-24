@@ -71,6 +71,7 @@ export function GitaOfferModal({ isOpen, onClose, access }) {
       <div
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        data-offer-popup="gita"
         aria-label="Unlock a Gita chapter"
         className={`relative w-full max-w-[340px] overflow-hidden rounded-[28px] bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#EA580C] px-5 pt-7 pb-4 text-center text-white shadow-[0_24px_70px_rgba(234,88,12,0.4)] ring-1 ring-white/30 transition-all duration-300 ${leaving ? 'scale-90 opacity-0' : 'animate-[gitaPop_0.45s_ease-out]'}`}
       >
