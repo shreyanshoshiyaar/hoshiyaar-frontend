@@ -1321,6 +1321,9 @@ const UserAnalytics = () => {
                 <th className="py-4 px-5 select-none text-center cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('platform')}>
                   Platform {sortField === 'platform' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
+                <th className="py-4 px-4 text-center select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('lastSubject')} title="Subject of the last lesson they played">
+                  Last Subject {sortField === 'lastSubject' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
+                </th>
                 <th className="py-4 px-5 select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('createdAt')}>
                   Date Joined {sortField === 'createdAt' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
@@ -1347,9 +1350,6 @@ const UserAnalytics = () => {
                 </th>
                 <th className="py-4 px-6 select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('lastActive')}>
                   Last Active {sortField === 'lastActive' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
-                </th>
-                <th className="py-4 px-4 text-center select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('lastSubject')} title="Subject of the last lesson they played">
-                  Last Subject {sortField === 'lastSubject' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
                 <th className="py-4 px-4 text-center select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('funnelStage')}>
                   Funnel Stage {sortField === 'funnelStage' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
@@ -1485,6 +1485,20 @@ const UserAnalytics = () => {
                           )}
                         </td>
 
+                        {/* Last Subject: the subject of the last lesson played */}
+                        <td className="py-4 px-4 text-center">
+                          {(() => {
+                            const S = {
+                              science: { label: 'Science', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+                              sst: { label: 'SST', cls: 'bg-teal-50 text-teal-700 border-teal-200' },
+                              gita: { label: 'Gita', cls: 'bg-orange-50 text-orange-700 border-orange-200' },
+                            }[user.lastSubject];
+                            return S
+                              ? <span className={`inline-block px-2.5 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap ${S.cls}`} title={user.lastSessionAt ? `Last lesson ${formatRelativeDate(user.lastSessionAt)}` : ''}>{S.label}</span>
+                              : <span className="text-[11px] text-slate-400 font-medium" title="No lesson played yet">—</span>;
+                          })()}
+                        </td>
+
                         {/* Date Joined */}
                         <td className="py-4 px-5 whitespace-nowrap text-slate-500 font-medium">
                           {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
@@ -1586,20 +1600,6 @@ const UserAnalytics = () => {
                               return opened ? <span className="text-[11px] text-slate-400 font-medium">No lesson started</span> : null;
                             })()}
                           </div>
-                        </td>
-
-                        {/* Last Subject: the subject of the last lesson played */}
-                        <td className="py-4 px-4 text-center">
-                          {(() => {
-                            const S = {
-                              science: { label: 'Science', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-                              sst: { label: 'SST', cls: 'bg-teal-50 text-teal-700 border-teal-200' },
-                              gita: { label: 'Gita', cls: 'bg-orange-50 text-orange-700 border-orange-200' },
-                            }[user.lastSubject];
-                            return S
-                              ? <span className={`inline-block px-2.5 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap ${S.cls}`} title={user.lastSessionAt ? `Last lesson ${formatRelativeDate(user.lastSessionAt)}` : ''}>{S.label}</span>
-                              : <span className="text-[11px] text-slate-400 font-medium" title="No lesson played yet">—</span>;
-                          })()}
                         </td>
 
                         {/* Funnel Stage */}
