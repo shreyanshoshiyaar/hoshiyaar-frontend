@@ -1348,6 +1348,9 @@ const UserAnalytics = () => {
                 <th className="py-4 px-6 select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('lastActive')}>
                   Last Active {sortField === 'lastActive' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
+                <th className="py-4 px-4 text-center select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('lastSubject')} title="Subject of the last lesson they played">
+                  Last Subject {sortField === 'lastSubject' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
+                </th>
                 <th className="py-4 px-4 text-center select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('funnelStage')}>
                   Funnel Stage {sortField === 'funnelStage' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
@@ -1585,6 +1588,20 @@ const UserAnalytics = () => {
                           </div>
                         </td>
 
+                        {/* Last Subject: the subject of the last lesson played */}
+                        <td className="py-4 px-4 text-center">
+                          {(() => {
+                            const S = {
+                              science: { label: 'Science', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+                              sst: { label: 'SST', cls: 'bg-teal-50 text-teal-700 border-teal-200' },
+                              gita: { label: 'Gita', cls: 'bg-orange-50 text-orange-700 border-orange-200' },
+                            }[user.lastSubject];
+                            return S
+                              ? <span className={`inline-block px-2.5 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap ${S.cls}`} title={user.lastSessionAt ? `Last lesson ${formatRelativeDate(user.lastSessionAt)}` : ''}>{S.label}</span>
+                              : <span className="text-[11px] text-slate-400 font-medium" title="No lesson played yet">—</span>;
+                          })()}
+                        </td>
+
                         {/* Funnel Stage */}
                         <td className="py-4 px-4 text-center">
                           <span className="text-xs font-semibold text-slate-600 capitalize">
@@ -1622,7 +1639,7 @@ const UserAnalytics = () => {
                       {/* Expandable Progress Logs Sub-Row */}
                       {isExpanded && (
                         <tr>
-                          <td colSpan={15} className="py-4 px-8 bg-slate-50/40 border-t border-b border-slate-100">
+                          <td colSpan={16} className="py-4 px-8 bg-slate-50/40 border-t border-b border-slate-100">
                             <UserPaymentsPanel userId={user._id} />
                             {progressById[user._id]?.loading ? (
                               <p className="text-xs font-semibold text-slate-400">Loading progress…</p>
@@ -1639,7 +1656,7 @@ const UserAnalytics = () => {
                 })
               ) : (
                 <tr>
-                  <td colSpan={15} className="py-12 text-center text-slate-400 italic font-medium">
+                  <td colSpan={16} className="py-12 text-center text-slate-400 italic font-medium">
                     No students matched the search and filters query.
                   </td>
                 </tr>
