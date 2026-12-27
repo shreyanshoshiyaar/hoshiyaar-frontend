@@ -3,7 +3,7 @@ import { trialTerms } from '../../../context/AccessContext.jsx';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useAccess } from '../../../context/AccessContext.jsx';
 import paymentService from '../../../services/paymentService.js';
-import { usesPlayBilling, playBillingAvailable, getPassOffers, pickPassOffer, buyPassWithPlay, openAppRazorpay, PLAY_STORE_URL, PASS_PRODUCT_ID, GITA_PRODUCT_ID, SST_PRODUCT_ID } from '../../../services/billingService.js';
+import { usesPlayBilling, playBillingAvailable, getPassOffers, pickPassOffer, buyPassWithPlay, openAppRazorpay, razorpayAppMessage, PLAY_STORE_URL, PASS_PRODUCT_ID, GITA_PRODUCT_ID, SST_PRODUCT_ID } from '../../../services/billingService.js';
 import { isUserAdmin } from '../../../utils/adminCheck.js';
 import GuestVerifyModal from '../../forms/GuestVerifyModal.jsx';
 import { vibrateSuccess } from '../../../utils/vibrationService.js';
@@ -189,8 +189,9 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
         });
       } catch (err) {
         // Closed or failed; a UPI payment may still have gone through, so ask the server first
+        paymentService.reportAppCheckoutError({ orderId: orderData.order_id || orderData.orderId, ...(err?.detail || {}) });
         const paid = await confirmWithServer({ quiet: true });
-        if (!paid && !err?.cancelled) setErrorMsg(err?.message || 'Payment failed. Please try again.');
+        if (!paid && !err?.cancelled) setErrorMsg(razorpayAppMessage(err?.sdkCode, err?.message));
         return;
       }
       try {

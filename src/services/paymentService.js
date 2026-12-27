@@ -154,6 +154,11 @@ const paymentService = {
     return res.data;
   },
 
+  /** Tell the server why the in-app Razorpay screen closed without paying. Never throws. */
+  reportAppCheckoutError(detail) {
+    try { api.post('/api/payments/app-checkout-error', detail).catch(() => {}); } catch (_) { /* ignore */ }
+  },
+
   /**
    * Verifies Razorpay payment signature
    */

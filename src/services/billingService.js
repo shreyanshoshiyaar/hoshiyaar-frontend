@@ -51,6 +51,14 @@ export const userChoiceReady = () =>
  * { razorpay_payment_id, razorpay_order_id, razorpay_signature } Razorpay returns; rejects with
  * { cancelled, message } when the student closes it or the payment fails.
  */
+// Plain words for Razorpay's own reasons the screen could not run
+export const razorpayAppMessage = (sdkCode, message) => {
+  if (sdkCode === 2) return 'No internet connection. Please check your internet and try again.';
+  if (sdkCode === 8) return 'Payment screen could not open. Please update "Android System WebView" from the Play Store and try again.';
+  if (sdkCode === 6) return 'Your phone could not connect securely. Please check the date and time on your phone and try again.';
+  return message || 'Payment failed. Please try again.';
+};
+
 export async function openAppRazorpay(options) {
   const { Checkout } = await import('capacitor-razorpay');
   try {
@@ -60,10 +68,22 @@ export async function openAppRazorpay(options) {
   } catch (err) {
     let info = {};
     try { info = JSON.parse(String(err?.message || err?.code || '{}')); } catch (_) {}
-    const raw = info.description ?? info.reason ?? (info.code === undefined ? err?.message : '');
-    const message = typeof raw === 'string' && !/^(undefined|null)$/i.test(raw.trim()) ? raw : '';
-    // Code 0 / "cancelled" = the student closed the checkout: not an error to show
-    throw { cancelled: Number(info.code) === 0 || /cancel/i.test(message) || /cancel/i.test(String(info.reason || '')), message };
+    // Razorpay may wrap its whole answer as text: {"error":{...}}
+    try {
+      const inner = typeof info.description === 'string' && /^\s*\{/.test(info.description) ? JSON.parse(info.description) : null;
+      if (inner) info = { ...(inner.error || inner), sdk_code: info.sdk_code ?? info.code };
+    } catch (_) {}
+    const clean = (v) => (typeof v === 'string' && !/^(undefined|null)$/i.test(v.trim()) ? v.trim() : '');
+    const sdkCode = Number.isFinite(Number(info.sdk_code)) ? Number(info.sdk_code)
+      : (typeof info.code === 'number' ? info.code : (/^\d+$/.test(String(info.code ?? '')) ? Number(info.code) : null));
+    const message = clean(info.description) || clean(info.reason) || (info.code === undefined ? clean(err?.message) : '');
+    // Razorpay's 0 / "cancelled" = the student closed the checkout: not an error to show
+    const cancelled = sdkCode === 0 || /cancel/i.test(message) || /cancel/i.test(String(info.reason || ''));
+    throw {
+      cancelled, message, sdkCode,
+      detail: { sdkCode, code: String(info.code ?? ''), description: clean(info.description), reason: clean(info.reason),
+        source: clean(info.source), step: clean(info.step) }
+    };
   }
 }
 
