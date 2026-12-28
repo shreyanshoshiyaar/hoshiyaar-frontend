@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccess, trialMsLeft } from '../../context/AccessContext.jsx';
 import { useServerNow } from '../../hooks/useServerNow.js';
@@ -6,6 +7,42 @@ import { useWorlds } from '../../hooks/useWorlds.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getLastWorld } from '../../utils/world.js';
 import { sstView } from '../features/Subscription/TrialBanner.jsx';
+import { askParentOnWhatsApp } from '../../utils/askParent.js';
+
+// "Parent or student?": asked each time the Plans page opens; the last answer is marked
+const WHO_KEY = 'hy_plans_who';
+const lastWho = () => { try { return localStorage.getItem(WHO_KEY) || ''; } catch { return ''; } };
+const WHO = [
+  { who: 'parent', label: "I'm a parent", hint: 'Main parent hoon' },
+  { who: 'student', label: "I'm a student", hint: 'Main student hoon' },
+];
+function WhoDialog({ pick, last }) {
+  return createPortal(
+    <div className="fixed inset-0 z-[10050] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Are you a parent or a student?">
+      <div className="w-full max-w-md bg-white rounded-[28px] p-5 sm:p-6 shadow-2xl" style={{ fontFamily: "'Nunito', sans-serif" }}>
+        <p className="text-[11px] font-black uppercase tracking-wider text-[#7C3AED]">HoshiYaar Pro</p>
+        <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight mt-1">Who is checking the plans?</h2>
+        <p className="text-sm text-slate-500 mt-1">Aap parent ho ya student?</p>
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          {WHO.map((o) => (
+            <button
+              key={o.who}
+              type="button"
+              onClick={() => pick(o.who)}
+              data-plans-who={o.who}
+              aria-pressed={last === o.who}
+              className={`text-left rounded-2xl border-2 hover:border-[#7C3AED] active:scale-[0.98] transition-all p-3.5 min-h-[64px] ${last === o.who ? 'border-[#7C3AED] bg-violet-50' : 'border-slate-200 bg-slate-50'}`}
+            >
+              <span className="flex items-center justify-between gap-1 text-base font-black text-slate-900">{o.label}{last === o.who && <span className="text-[10px] font-black text-[#7C3AED] uppercase">Last time</span>}</span>
+              <span className="block text-xs text-slate-500 mt-1">{o.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 // Plans: Science Pro (6 months) and Gita chapters (₹99 each, for good), bought separately.
 // Each card opens that world's Pro page (Science: /subscription, Gita: /gita-pro, SST: /sst-pro), where it is bought.
@@ -15,7 +52,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'nume
 const allOpenOf = (a) => a?.state === 'open';
 const hoursLeft = (ms) => (ms == null ? null : Math.max(0, Math.ceil(ms / 3600000)));
 
-const Card = ({ tone, title, price, was, months = 6, term, status, perks, action, onAction, disabled, highlight, ribbon }) => {
+const Card = ({ tone, title, price, was, months = 6, term, status, perks, action, onAction, disabled, highlight, ribbon, onAsk }) => {
   const T = {
     blue: { ring: 'border-[#93C5FD]', head: 'text-[#1D4ED8]', btn: 'from-[#3B82F6] to-[#1D4ED8] shadow-[0_4px_0_0_#1E3A8A]', chip: 'bg-blue-50 text-blue-800' },
     orange: { ring: 'border-[#FDBA74]', head: 'text-[#C2410C]', btn: 'from-[#FB923C] to-[#EA580C] shadow-[0_4px_0_0_#9A3412]', chip: 'bg-orange-50 text-orange-800' },
@@ -51,6 +88,16 @@ const Card = ({ tone, title, price, was, months = 6, term, status, perks, action
       >
         {action}
       </button>
+      {onAsk && (
+        <button
+          type="button"
+          onClick={onAsk}
+          data-ask-parent
+          className="mt-2.5 w-full rounded-full bg-[#22C55E] py-3 text-[15px] font-black text-white shadow-[0_4px_0_0_#15803D] active:translate-y-0.5 active:shadow-none cursor-pointer"
+        >
+          Ask Mumma/Papa on WhatsApp
+        </button>
+      )}
     </div>
   );
 };
@@ -62,6 +109,9 @@ export default function PlansPage({ isMobile = true }) {
   const { access } = useAccess();
   const { user } = useAuth();
   const now = useServerNow();
+  const [who, setWho] = React.useState('');
+  const pickWho = (w) => { setWho(w); try { localStorage.setItem(WHO_KEY, w); } catch { /* storage blocked */ } };
+  const student = who === 'student';
   const g = access?.gita || {};
   const sciencePrice = Number(access?.plan?.amount) || 99;
   const scienceWas = Number(access?.plan?.discountedFrom) || 599;
@@ -100,6 +150,7 @@ export default function PlansPage({ isMobile = true }) {
         perks={['Every Science chapter and lesson', 'Stories, boards, quizzes and revision', 'Your class, plus every other class']}
         action={st === 'pass' ? 'See my Science Pro' : allOpen ? 'See Science Pro' : `Get Science Pro ₹${sciencePrice}`}
         onAction={() => navigate('/subscription')}
+        onAsk={student && st !== 'pass' && !allOpen ? () => askParentOnWhatsApp({ world: 'science', lessonsDone: (access?.playedModuleIds || []).length, price: sciencePrice, months: Math.max(1, Math.round((Number(access?.plan?.durationDays) || 180) / 30)) }) : null}
       />
     ),
     gita: (
@@ -115,6 +166,7 @@ export default function PlansPage({ isMobile = true }) {
         perks={['Every lesson and shloka in the chapter', 'Recorded audio for every line', 'For every class']}
         action={g.hasPass ? 'See Gita chapters' : `Unlock chapters ₹${gitaPrice} each`}
         onAction={() => navigate('/gita-pro')}
+        onAsk={student && !g.hasPass ? () => askParentOnWhatsApp({ world: 'gita', price: gitaPrice }) : null}
       />
     ),
     sst: sstLive && (
@@ -130,6 +182,7 @@ export default function PlansPage({ isMobile = true }) {
         perks={['Every Social Science chapter and lesson', 'Live map boards, clues and story mysteries', 'Yaad Hai? recaps and practice']}
         action={sstEnd ? 'See my SST Pass' : (allOpen || sx.hasPass) ? 'See SST Pass' : `Get SST Pass ₹${sstPrice}`}
         onAction={() => navigate('/sst-pro')}
+        onAsk={student && !sstEnd && !allOpen && !sx.hasPass ? () => askParentOnWhatsApp({ world: 'sst', lessonsDone: (sx.playedModuleIds || []).length, price: sstPrice, months: sstMonths }) : null}
       />
     ),
   };
@@ -139,14 +192,18 @@ export default function PlansPage({ isMobile = true }) {
   return (
     <div className={`w-full font-sans bg-[#F5F3FF] ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
       <div className={isMobile ? 'px-4 pt-4' : 'max-w-3xl mx-auto pt-4 pb-10'}>
-        <h1 className="text-[24px] font-black text-[#101F33]">Plans</h1>
-        <p className="text-[14px] font-semibold text-slate-500">Each world is bought on its own.</p>
+        <h1 className="text-[24px] font-black text-[#101F33]">{who === 'parent' ? 'Plans for your child' : 'Plans'}</h1>
+        <p className="text-[14px] font-semibold text-slate-500">
+          {who === 'parent' ? 'One-time payment, no auto-renewal. UPI, cards and netbanking.'
+            : student ? 'Show this to Mumma/Papa, or ask them on WhatsApp.' : 'Each world is bought on its own.'}
+        </p>
 
         <div className="mt-5 space-y-5">
           {order.map((w) => cards[w])}
         </div>
         <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>
       </div>
+      {!who && <WhoDialog pick={pickWho} last={lastWho()} />}
     </div>
   );
 }
