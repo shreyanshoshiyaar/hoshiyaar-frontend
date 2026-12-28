@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { getLastWorld } from '../../utils/world.js';
 import { sstView } from '../features/Subscription/TrialBanner.jsx';
 import { askParentOnWhatsApp } from '../../utils/askParent.js';
+import ExamPassPlans from './ExamPassPlans.jsx';
 
 // "Parent or student?": asked each time the Plans page opens; the last answer is marked
 const WHO_KEY = 'hy_plans_who';
@@ -106,7 +107,7 @@ export default function PlansPage({ isMobile = true }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const focus = params.get('focus') || '';
-  const { access } = useAccess();
+  const { access, refresh } = useAccess();
   const { user } = useAuth();
   const now = useServerNow();
   const [who, setWho] = React.useState('');
@@ -188,6 +189,8 @@ export default function PlansPage({ isMobile = true }) {
   };
   const first = cards[focus] ? focus : getLastWorld(user);
   const order = [first, ...['science', 'gita', 'sst'].filter((w) => w !== first)];
+  // Exam Pass on (Admin → Payments "Valid until"): Science, SST and the bundle in one block, Gita after it
+  const examPass = Boolean(access?.plan?.passUntil) && !allOpen;
 
   return (
     <div className={`w-full font-sans bg-[#F5F3FF] ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
@@ -199,7 +202,9 @@ export default function PlansPage({ isMobile = true }) {
         </p>
 
         <div className="mt-5 space-y-5">
-          {order.map((w) => cards[w])}
+          {examPass && who
+            ? <><ExamPassPlans access={access} who={who} sstLive={sstLive} user={user} onPaid={() => refresh?.()} />{cards.gita}</>
+            : order.map((w) => cards[w])}
         </div>
         <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>
       </div>
