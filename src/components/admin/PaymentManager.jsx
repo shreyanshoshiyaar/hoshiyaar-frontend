@@ -70,6 +70,9 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         sstPassPrice: data.config?.sstPassPrice ?? 99,
         sstPassOriginalPrice: data.config?.sstPassOriginalPrice ?? 599,
         sstPassDays: data.config?.sstPassDays ?? 180,
+        passUntil: data.config?.passUntil || '',
+        sciSstBundlePrice: data.config?.sciSstBundlePrice ?? 249,
+        sciSstBundleOriginalPrice: data.config?.sciSstBundleOriginalPrice || '',
         sstTrialHours: data.config?.sstTrialHours ?? '',
         sstTrialLessonLimit: data.config?.sstTrialLessonLimit ?? '',
         gitaPassPrice: data.config?.gitaPassPrice ?? 99,
@@ -121,6 +124,9 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         sstPassPrice: Number(config.sstPassPrice),
         sstPassOriginalPrice: Number(config.sstPassOriginalPrice),
         sstPassDays: Number(config.sstPassDays),
+        passUntil: config.passUntil ? new Date(config.passUntil).toISOString() : '',
+        sciSstBundlePrice: Number(config.sciSstBundlePrice),
+        sciSstBundleOriginalPrice: config.sciSstBundleOriginalPrice === '' || config.sciSstBundleOriginalPrice == null ? '' : Number(config.sciSstBundleOriginalPrice),
         // Empty = same as the Science trial
         sstTrialHours: config.sstTrialHours === '' || config.sstTrialHours == null ? '' : Number(config.sstTrialHours),
         sstTrialLessonLimit: config.sstTrialLessonLimit === '' || config.sstTrialLessonLimit == null ? '' : Number(config.sstTrialLessonLimit),
@@ -481,6 +487,47 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
                 Science only. Until this time, students without Pro see a "Limited time offer" pop-up once a day with the price above
                 (strikethrough vs Pro price) and a countdown to this time. Empty or past = no pop-up.
               </p>
+            </div>
+
+            {/* Exam Pass: every Science / SST / Science + SST pass bought ends on one date */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-violet-50 to-amber-50 border border-violet-200" data-exam-pass-settings>
+              <p className="text-xs font-black text-violet-900 uppercase tracking-wider mb-3">🎓 Exam Pass (Science, SST and Science + SST)</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Valid until</label>
+                  <div className="flex items-center gap-2">
+                    <input type="date" data-exam-setting="passUntil"
+                      value={config.passUntil ? new Date(new Date(config.passUntil).getTime() + 5.5 * 3600000).toISOString().slice(0, 10) : ''}
+                      onChange={(e) => setConfig({ ...config, passUntil: e.target.value ? new Date(`${e.target.value}T23:59:59+05:30`).toISOString() : '' })}
+                      className="w-full h-11 px-3.5 rounded-xl border border-violet-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-600" />
+                    {config.passUntil && (
+                      <button type="button" onClick={() => setConfig({ ...config, passUntil: '' })}
+                        className="h-11 px-3 rounded-xl border border-violet-200 bg-white text-xs font-bold text-violet-700 cursor-pointer shrink-0">Clear</button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">
+                    {config.passUntil && new Date(config.passUntil) > new Date()
+                      ? <span className="font-bold text-green-700">● On: every Science, SST and Science + SST pass bought now ends on this day (11:59 pm).</span>
+                      : <span>Empty or past = passes last their days (above and in SST). </span>}
+                    {' '}A pass that already ends later is never shortened.
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Science + SST price (₹)</label>
+                  <input type="number" min="1" max="100000" value={config.sciSstBundlePrice ?? 249} data-exam-setting="sciSstBundlePrice"
+                    onChange={(e) => setConfig({ ...config, sciSstBundlePrice: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-violet-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Both subjects, one payment. Website price; in the app Google Play charges the price set on hoshiyaar_sci_sst_pass.</p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Science + SST struck-through (₹)</label>
+                  <input type="number" min="0" max="100000" value={config.sciSstBundleOriginalPrice ?? ''} data-exam-setting="sciSstBundleOriginalPrice"
+                    placeholder={`Science + SST = ₹${(Number(config.passPrice) || 0) + (Number(config.sstPassPrice) || 0)}`}
+                    onChange={(e) => setConfig({ ...config, sciSstBundleOriginalPrice: e.target.value })}
+                    className="w-full h-11 px-3.5 rounded-xl border border-violet-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-violet-600" />
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Empty = the two single passes added up (shows "save ₹…").</p>
+                </div>
+              </div>
             </div>
 
             {/* SST world: free lessons per class, then one SST Pass for every SST chapter */}
