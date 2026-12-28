@@ -156,8 +156,8 @@ const paymentService = {
 
   /** Tell the server why the in-app Razorpay screen closed without paying. Never throws. */
   /** Pro page: where the learner stopped, lessons done, stars, next locked lessons */
-  async getProSummary(world) {
-    const res = await api.get('/api/payments/pro-summary', { params: world ? { world } : {} });
+  async getProSummary(lessonId) {
+    const res = await api.get('/api/payments/pro-summary', { params: lessonId ? { lesson: lessonId } : {} });
     return res.data;
   },
 

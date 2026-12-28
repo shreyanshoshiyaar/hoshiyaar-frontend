@@ -9,6 +9,8 @@ import { trackAppError, trackFirstModuleStatus } from '../../../utils/analytics.
 import paymentService from '../../../services/paymentService.js';
 import curriculumService from '../../../services/curriculumService.js';
 import PaywallModal from '../../features/Subscription/PaywallModal.jsx';
+import LessonLock from '../../features/Subscription/LessonLock.jsx';
+import { examLockOn } from '../../../utils/examLock.js';
 import { useAccess } from '../../../context/AccessContext.jsx';
 import { isNewStyleStory } from '../../../utils/comicStyleHelper.js';
 import { unlockMobileAudio, prefetchTts } from '../../../utils/audioPreloadService.js';
@@ -275,6 +277,26 @@ export default function ModuleEntryRedirect() {
         >
           Back to the Gita
         </button>
+      </div>
+    );
+  }
+
+  // Exam Pass on: the lock screen with this lesson's scene (Science and SST lessons after the free ones)
+  if (showPaywall && !proOnly && !gitaPro && examLockOn(access, user)) {
+    const sp = new URLSearchParams(window.location.search);
+    const cid = sp.get('chapterId');
+    const sstLesson = sstPro || sp.get('world') === 'sst';
+    const back = cid ? `/learn?chapterId=${encodeURIComponent(cid)}${sstLesson ? '&world=sst' : ''}` : (sstLesson ? '/sst' : '/learn');
+    return (
+      <div className="fixed inset-0 bg-[#1E1B4B]">
+        <LessonLock
+          access={access}
+          world={sstLesson ? 'sst' : 'science'}
+          lessonId={moduleNumber}
+          lessonTitle={sp.get('title') || ''}
+          onBack={() => navigate(back, { replace: true })}
+          onPaid={() => { setShowPaywall(false); setSstPro(false); setAccessAttempt((n) => n + 1); }}
+        />
       </div>
     );
   }

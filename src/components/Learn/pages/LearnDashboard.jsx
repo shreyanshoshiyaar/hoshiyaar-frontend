@@ -33,6 +33,8 @@ const MobileMore = lazyScreen(() => import("../../layout/MobileMore.jsx"), TAB_F
 const HomeworkHub = lazyScreen(() => import("../../homework/HomeworkHub.jsx"), TAB_FALLBACK);
 const ChallengesPage = lazyScreen(() => import("./ChallengesPage.jsx"), TAB_FALLBACK);
 const PaywallModal = lazyScreen(() => import('../../features/Subscription/PaywallModal.jsx'));
+const LessonLock = lazyScreen(() => import('../../features/Subscription/LessonLock.jsx'));
+import { examLockOn } from '../../../utils/examLock.js';
 const AllChaptersModal = lazyScreen(() => import('../modals/AllChaptersModal.jsx'));
 const GitaLanding = lazyScreen(() => import('../../worlds/GitaLanding.jsx'), TAB_FALLBACK);
 const SstLanding = lazyScreen(() => import('../../worlds/SstLanding.jsx'), TAB_FALLBACK);
@@ -3005,6 +3007,7 @@ const LearnDashboard = ({ onboardingData }) => {
                                     return;
                                   }
                                   setPaywallWorld(mod?.accessSst ? 'sst' : 'science');
+                                  setSelectedPaywallModule({ id: mod?._id, title: mod?.title || '' });
                                   setShowPaywallModal(true);
                                   return;
                                 }
@@ -3985,7 +3988,17 @@ const LearnDashboard = ({ onboardingData }) => {
       )}
 
       {/* Paywall Subscription Modal */}
-        {showPaywallModal && (
+        {showPaywallModal && paywallWorld !== 'gita' && examLockOn(access, user) && (
+          <LessonLock
+            access={access}
+            world={paywallWorld}
+            lessonId={selectedPaywallModule?.id}
+            lessonTitle={selectedPaywallModule?.title || ''}
+            onBack={() => { setShowPaywallModal(false); setPaywallWorld('science'); }}
+            onPaid={() => { setShowPaywallModal(false); fetchUserSubStatus(); refreshAccess(); }}
+          />
+        )}
+        {showPaywallModal && !(paywallWorld !== 'gita' && examLockOn(access, user)) && (
           <PaywallModal
             isOpen={showPaywallModal}
             world={paywallWorld}
