@@ -4,6 +4,7 @@ import SimpleLoading from '../ui/SimpleLoading.jsx';
 import RefundsPanel from './RefundsPanel.jsx';
 import ChapterAccessPanel from './ChapterAccessPanel.jsx';
 import TrialStudentsPanel from './TrialStudentsPanel.jsx';
+import WeeklyReportPanel from './WeeklyReportPanel.jsx';
 
 // Where a payment came from (PaymentTransaction.experimentVariant)
 const SOURCE_LABEL = {
@@ -73,6 +74,8 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         passUntil: data.config?.passUntil || '',
         sciSstBundlePrice: data.config?.sciSstBundlePrice ?? 249,
         sciSstBundleOriginalPrice: data.config?.sciSstBundleOriginalPrice || '',
+        weeklyReportOn: Boolean(data.config?.weeklyReportOn),
+        weeklyReportTemplate: data.config?.weeklyReportTemplate || 'weekly_report_v1',
         sstTrialHours: data.config?.sstTrialHours ?? '',
         sstTrialLessonLimit: data.config?.sstTrialLessonLimit ?? '',
         gitaPassPrice: data.config?.gitaPassPrice ?? 99,
@@ -127,6 +130,8 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
         passUntil: config.passUntil ? new Date(config.passUntil).toISOString() : '',
         sciSstBundlePrice: Number(config.sciSstBundlePrice),
         sciSstBundleOriginalPrice: config.sciSstBundleOriginalPrice === '' || config.sciSstBundleOriginalPrice == null ? '' : Number(config.sciSstBundleOriginalPrice),
+        weeklyReportOn: Boolean(config.weeklyReportOn),
+        weeklyReportTemplate: config.weeklyReportTemplate || 'weekly_report_v1',
         // Empty = same as the Science trial
         sstTrialHours: config.sstTrialHours === '' || config.sstTrialHours == null ? '' : Number(config.sstTrialHours),
         sstTrialLessonLimit: config.sstTrialLessonLimit === '' || config.sstTrialLessonLimit == null ? '' : Number(config.sstTrialLessonLimit),
@@ -529,6 +534,8 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
                 </div>
               </div>
             </div>
+
+            <WeeklyReportPanel config={config} setConfig={setConfig} />
 
             {/* SST world: free lessons per class, then one SST Pass for every SST chapter */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-50 to-sky-50 border border-cyan-200">
