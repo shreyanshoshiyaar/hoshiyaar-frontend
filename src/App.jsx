@@ -27,6 +27,7 @@ import { applySeoForPath } from './utils/seo.js';
 // Lazy load components
 const UnifiedAuth = lazy(() => import('./components/forms/UnifiedAuth.jsx'));
 const ForgotPassword = lazy(() => import('./components/forms/ForgotPassword.jsx'));
+const WeeklyReportPage = lazy(() => import('./components/features/WeeklyReportPage.jsx'));
 const HomePage = lazy(() => import('./components/layout/HomePage.jsx'));
 const OnboardingFlow = lazy(() => import('./components/Learn/selectors/OnboardingFlow.jsx'));
 const WelcomeScreen = lazy(() => import('./components/Learn/selectors/WelcomeScreen.jsx'));
@@ -373,7 +374,7 @@ function App() {
     // Reading pages (Science notes, About, Contact, policies) open straight to what was clicked, e.g. from a Google
     // result: covering them with the install screen is a mobile ranking penalty (an "intrusive interstitial"), and
     // Google's own crawler (a bot, let through above) would see different content from the visitor.
-    const isReadingPage = /^\/(blogs(\/|$)|about$|contact$|disclaimer$|privacy|terms|refund)/.test(window.location.pathname || '');
+    const isReadingPage = /^\/(blogs(\/|$)|about$|contact$|disclaimer$|privacy|terms|refund|r\/)/.test(window.location.pathname || '');
 
     return isAndroid && !isBot && !isNative && !isReadingPage;
   };
@@ -413,6 +414,8 @@ function App() {
                 <Route path="/signup" element={<UnifiedAuth />} />
                 <Route path="/start" element={<UnifiedAuth />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
+                {/* Weekly parent report: no login, opened from WhatsApp */}
+                <Route path="/r/:token" element={<WeeklyReportPage />} />
                 <Route path="/loading" element={<LoadingPage />} />
                 <Route path="/story-demo" element={<InteractiveStory />} />
                 <Route path="/exam/flow" element={<Navigate to="/learn" replace />} />
