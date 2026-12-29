@@ -1,14 +1,12 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { getApiBase } from '../../utils/apiBase.js';
-import paymentService from '../../services/paymentService.js';
 
 // Weekly parent report, opened from a WhatsApp link with no login (/r/<signed child id>).
 // This week's lessons, answers right, stars and time, how each lesson went, and the next lesson to unlock.
 const api = (path, body) => fetch(`${getApiBase()}/api/weekly-report/${path}`, body
   ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
   : undefined).then(async (r) => ({ ok: r.ok, data: await r.json().catch(() => ({})) }));
-const dayMonth = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 
 const LEVEL = {
   solid: { tag: 'SOLID', chip: 'text-[#15803D] bg-[#DCFCE7]', bar: '#16A34A' },
@@ -29,8 +27,6 @@ export default function WeeklyReportPage() {
   const { token } = useParams();
   const [r, setR] = React.useState(null);
   const [err, setErr] = React.useState('');
-  const [msg, setMsg] = React.useState('');
-  const [paying, setPaying] = React.useState(false);
 
   const load = React.useCallback(() => api(encodeURIComponent(token)).then(({ ok, data }) => (ok ? setR(data) : setErr(data.message || 'This report link is not valid.'))).catch(() => setErr('Could not load the report. Please check your internet and try again.')), [token]);
   React.useEffect(() => { load(); }, [load]);
@@ -41,42 +37,6 @@ export default function WeeklyReportPage() {
   const t = r.totals;
   const name = (r.name || 'Your child').split(' ')[0];
   const p = r.pass || {};
-  // What to offer: both subjects when neither is bought, else the one still locked
-  const offer = !p.has && (
-    p.passUntil && p.both && !p.science.active && !p.sst.active ? { world: 'sci_sst', price: p.both.price }
-      : r.world === 'sst' ? (!p.sst.active && { world: 'sst', price: p.sst.price })
-        : (!p.science.active && { world: 'science', price: p.science.price })
-  );
-  const till = p.passUntil ? ` till ${dayMonth(p.passUntil)}` : '';
-
-  const pay = async () => {
-    if (!offer) return;
-    setPaying(true); setMsg('');
-    try {
-      const { ok, data } = await api(`${encodeURIComponent(token)}/order`, { world: offer.world });
-      if (!ok) throw new Error(data.message || 'Could not start the payment.');
-      if (data.mockMode) {
-        const m = await api(`${encodeURIComponent(token)}/mock-success`, { world: offer.world });
-        setMsg(m.ok ? 'Unlocked! Your child can open every lesson now.' : (m.data.message || 'Payment failed.')); setPaying(false); if (m.ok) load(); return;
-      }
-      if (!(await paymentService.loadRazorpayScript())) throw new Error('Could not load the payment page. Please check your internet.');
-      const rzp = new window.Razorpay({
-        key: data.keyId, amount: data.amountInPaise, currency: data.currency || 'INR', name: 'HoshiYaar',
-        description: offer.world === 'sci_sst' ? 'Exam Pass: Science + SST' : offer.world === 'sst' ? 'SST Pass' : 'Science Pass',
-        order_id: data.order_id || data.orderId, theme: { color: '#5B21B6' },
-        handler: async (resp) => {
-          try {
-            const v = await paymentService.verifyPayment({ orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature });
-            setMsg(v.success ? `Unlocked! ${name} can open every lesson now.` : 'Payment received. It will show on the app in a minute.');
-          } catch { setMsg('Payment received. It will show on the app in a minute.'); }
-          setPaying(false); load();
-        },
-        modal: { ondismiss: () => setPaying(false) },
-      });
-      rzp.on('payment.failed', (e) => { setMsg(e?.error?.description || 'Payment failed. Please try again.'); setPaying(false); });
-      rzp.open();
-    } catch (e) { setMsg(e.message || 'Could not start the payment.'); setPaying(false); }
-  };
 
   const topics = [
     ...r.played.filter((x) => x.total > 0),
@@ -147,37 +107,22 @@ export default function WeeklyReportPage() {
                   {x.stars > 0 && <span className="text-[13px] font-black text-[#E8A317] whitespace-nowrap">+{x.stars} ★</span>}
                 </div>
               ))}
-              {!p.has && r.upcoming.map((x) => (
-                <div key={x.id} className="flex items-center gap-3 rounded-[14px] bg-[#F7F5FC] border border-[#EDE7F6] p-3">
-                  <span className="w-[40px] h-[40px] shrink-0 rounded-[11px] bg-[#E9E5F4] flex items-center justify-center" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 20 20"><path d="M6 9V6.5a4 4 0 018 0V9" fill="none" stroke="#8A80A8" strokeWidth="2" strokeLinecap="round" /><rect x="4" y="9" width="12" height="8" rx="2" fill="#8A80A8" /></svg></span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[15px] font-extrabold text-[#6B6382]">{x.number && !/^level\s*\d/i.test(x.title) ? `${x.number} · ` : ''}{x.title}</p>
-                    <p className="text-[12.5px] text-[#8A80A8]">Locked</p>
-                  </div>
-                </div>
-              ))}
               {r.chapter && r.chapter.lessonsLeft > 0 && (
-                <p className="pt-1 text-[13px] text-[#6B6382]">{r.chapter.lessonsLeft} more {r.chapter.lessonsLeft === 1 ? 'mission' : 'missions'} {p.has ? 'to go' : 'locked'} in this chapter ({r.chapter.title}).</p>
+                <p className="pt-1 text-[13px] text-[#6B6382]">{r.chapter.lessonsLeft} more {r.chapter.lessonsLeft === 1 ? 'mission' : 'missions'} to go in this chapter ({r.chapter.title}).</p>
               )}
             </div>
           </div>
         )}
 
-        {offer && (
-          <div className="mx-5 mt-6 rounded-[20px] bg-[#FFF9E8] border border-[#FFE4A1] p-5 space-y-3" data-report-offer={offer.world}>
-            <p className="text-[19px] font-semibold text-[#6B4A00]" style={{ fontFamily: 'Fredoka, sans-serif' }}>The one thing to unlock next</p>
-            {r.unlockNext && (
-              <p className="text-[14px] leading-relaxed text-[#6B4A00]">
-                “{r.unlockNext.title}” is the next mission on the map{r.unlockNext.because ? `. It follows “${r.unlockNext.because.title}”, where ${name} got ${r.unlockNext.because.right} of ${r.unlockNext.because.total} right` : ''}.
-              </p>
-            )}
-            <button type="button" onClick={pay} disabled={paying} data-report-pay style={{ fontFamily: 'Fredoka, sans-serif' }} className="w-full rounded-[14px] bg-[#FFC83D] border border-[#E8A317] py-4 text-[18px] font-bold text-[#1B1340] disabled:opacity-60 cursor-pointer">
-              {paying ? 'Opening payment…' : `Unlock for ₹${offer.price}${till}`}
-            </button>
-            <p className="text-center text-[12px] font-semibold text-[#8A6A1A]">{offer.world === 'sci_sst' ? 'Science + SST · ' : ''}one-time payment · UPI, cards, netbanking</p>
+        {/* Sent only to students with a pass: nothing to sell here, just what comes next */}
+        {r.unlockNext && (
+          <div className="mx-5 mt-6 rounded-[20px] bg-[#F5F3FF] border border-[#E3DCF2] p-5" data-report-next>
+            <p className="text-[19px] font-semibold text-[#3B2A7A]" style={{ fontFamily: 'Fredoka, sans-serif' }}>Up next</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-[#4B3F72]">
+              “{r.unlockNext.title}” is the next mission on the map{r.unlockNext.because ? `. It follows “${r.unlockNext.because.title}”, where ${name} got ${r.unlockNext.because.right} of ${r.unlockNext.because.total} right` : ''}.
+            </p>
           </div>
         )}
-        {msg && <p className="mx-5 mt-3 rounded-xl bg-violet-50 p-3 text-center text-[14px] font-bold text-[#5B21B6]" data-report-msg>{msg}</p>}
 
         <p className="mt-10 pt-5 px-5 border-t border-[#EDE7F6] text-center text-[12.5px] text-[#6B6382]">Sent every Sunday on WhatsApp · reply STOP to stop anytime</p>
       </div>
