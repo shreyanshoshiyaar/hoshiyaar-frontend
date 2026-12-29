@@ -193,20 +193,22 @@ export default function PlansPage({ isMobile = true }) {
   const examPass = Boolean(access?.plan?.passUntil) && !allOpen;
 
   return (
-    <div className={`w-full font-sans bg-[#F5F3FF] ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
+    <div className={`w-full font-sans ${examPass && who ? 'bg-[#FFFDF8]' : 'bg-[#F5F3FF]'} ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
       <div className={isMobile ? 'px-4 pt-4' : `${examPass && who ? 'max-w-5xl' : 'max-w-3xl'} mx-auto pt-4 pb-10`}>
+        {!(examPass && who) && (<>
         <h1 className="text-[24px] font-black text-[#101F33]">{who === 'parent' ? 'Plans for your child' : 'Plans'}</h1>
         <p className="text-[14px] font-semibold text-slate-500">
           {who === 'parent' ? 'One-time payment, no auto-renewal. UPI, cards and netbanking.'
             : student ? 'Show this to Mumma/Papa, or ask them on WhatsApp.' : 'Each world is bought on its own.'}
         </p>
+        </>)}
 
-        <div className="mt-5 space-y-5">
+        <div className={examPass && who ? 'space-y-5' : 'mt-5 space-y-5'}>
           {examPass && who
             ? <><ExamPassPlans access={access} who={who} sstLive={sstLive} user={user} onPaid={() => refresh?.()} />{cards.gita}</>
             : order.map((w) => cards[w])}
         </div>
-        <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>
+        {!(examPass && who) && <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>}
       </div>
       {!who && <WhoDialog pick={pickWho} last={lastWho()} />}
     </div>
