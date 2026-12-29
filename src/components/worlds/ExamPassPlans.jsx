@@ -92,9 +92,9 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
 
   // Plans still to buy (a subject already bought drops out, and with it the bundle)
   const plans = [
-    !sciActive && !sstActive && sstLive && { world: 'sci_sst', title: 'Science + SST', short: 'Science + SST', price: bothPrice, special: true },
-    !sciActive && { world: 'science', title: 'Science only', short: 'Science', price: sciPrice, sub: 'All of Semester 2 Science' },
-    sstLive && !sstActive && { world: 'sst', title: 'SST only', short: 'SST', price: sstPrice, sub: `${cls ? `Class ${cls} ` : ''}Social Science` },
+    !sciActive && !sstActive && sstLive && { world: 'sci_sst', title: 'Science + SST', short: 'Science + SST', price: bothPrice, special: true, titleHi: 'Science + SST' },
+    !sciActive && { world: 'science', title: 'Science only', short: 'Science', price: sciPrice, sub: 'All of Semester 2 Science', titleHi: 'Sirf Science', subHi: 'Poora Sem 2 Science' },
+    sstLive && !sstActive && { world: 'sst', title: 'SST only', short: 'SST', price: sstPrice, sub: `${cls ? `Class ${cls} ` : ''}Social Science`, titleHi: 'Sirf SST', subHi: `${cls ? `Class ${cls} ` : ''}Social Science` },
   ].filter(Boolean);
   const [pick, setPick] = React.useState(plans[0]?.world || '');
   const chosen = plans.find((p) => p.world === pick) || plans[0];
@@ -106,6 +106,35 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
   const stars = s?.stars ?? 0;
   const subj = s?.world === 'sst' ? 'Social Science' : 'Science';
   const ask = (p = chosen) => askParentOnWhatsApp({ world: p.world, lessonsDone: (access?.playedModuleIds || []).length, price: p.price, until });
+
+  const planRows = (child) => plans.map((p) => {
+              const on = chosen.world === p.world;
+              return (
+                <button
+                  key={p.world}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  data-exam-plan={p.world}
+                  onClick={() => setPick(p.world)}
+                  className={`w-full flex items-center gap-3 rounded-2xl text-left cursor-pointer ${on ? 'bg-[#FFFBEF] border-2 border-[#FFC83D] p-[14px]' : 'bg-white border border-[#E3DCF2] p-[15px]'}`}
+                >
+                  <span className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center border-2 ${on ? 'border-[#E8A317]' : 'border-[#B8B0CC]'}`}>
+                    {on && <span className="w-2.5 h-2.5 rounded-full bg-[#E8A317]" />}
+                  </span>
+                  <span className="flex-grow min-w-0 flex flex-col gap-0.5">
+                    <span className="flex items-center gap-[7px] flex-wrap">
+                      <span className="text-[15px] font-extrabold text-[#1B1340]">{child ? p.titleHi : p.title}</span>
+                      {p.special && <span className="text-[10px] font-extrabold tracking-[0.06em] text-[#8A5A00] bg-[#FFE9AE] rounded-full px-2 py-[3px]">SPECIAL PRICE</span>}
+                    </span>
+                    <span className="text-[12.5px] text-[#6B6382]">
+                      {p.special ? <>{child ? 'Dono subjects, poora Sem 2' : 'Both subjects, all of Semester 2'}{save > 0 && <> — <span className="text-[#15803D] font-extrabold">{child ? `₹${save} bachao` : `save ₹${save}`}</span></>}</> : child ? p.subHi : p.sub}
+                    </span>
+                  </span>
+                  <span className="text-[25px] font-bold text-[#1B1340] whitespace-nowrap" style={FRED}>₹{p.price}</span>
+                </button>
+              );
+            });
 
   const paywall = buying && (
     <PaywallModal world={buying} isOpen onClose={() => setBuying('')} onSuccess={() => { setBuying(''); onPaid?.(); }} />
@@ -126,7 +155,6 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
 
   if (!parent) {
     // Child view (Hinglish), as in the canvas's "child view"
-    const sstOnly = plans.find((p) => p.world === 'sst');
     const l = s?.lesson;
     const chosenLabel = chosen.world === 'sci_sst' ? 'Sem 2 Science + SST dono' : `Sem 2 ${chosen.short}`;
     return (
@@ -196,20 +224,15 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
             <p className="m-0 text-center text-[12.5px] text-[#6B6382]">Tumhare {done} missions aur {stars} stars safe hain. Kahin nahi ja rahe.</p>
           </div>
 
-          <div className="order-3 lg:order-none">
-            {sstOnly && chosen.world !== 'sst' && (
-              <p className="mt-3.5 text-center text-[13.5px] text-[#6B6382]">
-                Sirf SST chahiye? <button type="button" onClick={() => setPick('sst')} className="font-bold text-[#5B21B6] hover:underline cursor-pointer">₹{sstOnly.price} mein lo</button>
-              </p>
-            )}
-            {chosen.world === 'sst' && plans[0].world !== 'sst' && (
-              <p className="mt-3.5 text-center text-[13.5px] text-[#6B6382]">
-                <button type="button" onClick={() => setPick(plans[0].world)} className="font-bold text-[#5B21B6] cursor-pointer">← {plans[0].short} ₹{plans[0].price} wala plan</button>
-              </p>
-            )}
-          </div>
-
-          <GitaRow gita={gita} child className="order-4 lg:order-none" />
+          {plans.length > 1 && (
+            <div className="order-3 lg:order-none mt-[18px]">
+              <span className="text-[17px] font-semibold text-[#1B1340]" style={FRED}>Plan chuno</span>
+              <div className="mt-[11px] flex flex-col gap-2.5" role="radiogroup" aria-label="Exam Pass plans">
+                {planRows(true)}
+              </div>
+            </div>
+          )}
+          <GitaRow gita={gita} child className="order-4 lg:order-none !mt-2.5" />
           <div className="order-7 lg:order-none mt-5 rounded-2xl bg-[#FFF9E8] border border-[#FFE4A1] px-[18px] py-4">
             <p className="m-0 text-[13.5px] leading-[1.5] text-[#6B4A00]">Mummy/Papa ko WhatsApp pe message jayega. Woh tumhare phone pe HoshiYaar kholke "Unlock" daba sakte hain. Koi form nahi.</p>
           </div>
@@ -293,34 +316,7 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
           <p className="mt-2.5 mb-0 text-[13px] leading-[1.5] text-[#6B6382]">Less than one tuition class, for the whole exam term.</p>
 
           <div className="mt-3 flex flex-col gap-2.5" role="radiogroup" aria-label="Exam Pass plans">
-            {plans.map((p) => {
-              const on = chosen.world === p.world;
-              return (
-                <button
-                  key={p.world}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  data-exam-plan={p.world}
-                  onClick={() => setPick(p.world)}
-                  className={`w-full flex items-center gap-3 rounded-2xl text-left cursor-pointer ${on ? 'bg-[#FFFBEF] border-2 border-[#FFC83D] p-[14px]' : 'bg-white border border-[#E3DCF2] p-[15px]'}`}
-                >
-                  <span className={`w-5 h-5 rounded-full shrink-0 flex items-center justify-center border-2 ${on ? 'border-[#E8A317]' : 'border-[#B8B0CC]'}`}>
-                    {on && <span className="w-2.5 h-2.5 rounded-full bg-[#E8A317]" />}
-                  </span>
-                  <span className="flex-grow min-w-0 flex flex-col gap-0.5">
-                    <span className="flex items-center gap-[7px] flex-wrap">
-                      <span className="text-[15px] font-extrabold text-[#1B1340]">{p.title}</span>
-                      {p.special && <span className="text-[10px] font-extrabold tracking-[0.06em] text-[#8A5A00] bg-[#FFE9AE] rounded-full px-2 py-[3px]">SPECIAL PRICE</span>}
-                    </span>
-                    <span className="text-[12.5px] text-[#6B6382]">
-                      {p.special ? <>Both subjects, all of Semester 2{save > 0 && <> — <span className="text-[#15803D] font-extrabold">save ₹{save}</span></>}</> : p.sub}
-                    </span>
-                  </span>
-                  <span className="text-[25px] font-bold text-[#1B1340] whitespace-nowrap" style={FRED}>₹{p.price}</span>
-                </button>
-              );
-            })}
+            {planRows(false)}
             {gita && <GitaRow gita={gita} className="!mt-0" />}
           </div>
         </div>
