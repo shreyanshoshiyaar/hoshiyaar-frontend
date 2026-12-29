@@ -339,7 +339,7 @@ export default function PaywallModal({ isOpen, onClose, onSuccess, world = 'scie
   const needsUpdate = playBilling && !playBillingAvailable();
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#0B0820]/70 backdrop-blur-sm animate-fade-in font-sans">
+    <div data-hy-busy="payment" className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#0B0820]/70 backdrop-blur-sm animate-fade-in font-sans">
       {/* gold frame */}
       <div className="relative w-full max-w-md rounded-[28px] p-[2px] bg-gradient-to-br from-[#FDE68A] via-[#D97706] to-[#FDE68A] shadow-[0_24px_60px_rgba(30,27,75,0.55)]">
         <div className={`relative overflow-hidden rounded-[26px] bg-gradient-to-br ${W.bg} px-5 pt-6 pb-5`}>

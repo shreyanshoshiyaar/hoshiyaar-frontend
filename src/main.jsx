@@ -4,8 +4,10 @@ import './index.css'
 import App from './App.jsx'
 import { StarsProvider } from './context/StarsContext.jsx'
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import { startNewVersionWatch } from './utils/newVersion.js';
 
 CapacitorUpdater.notifyAppReady();
+startNewVersionWatch();
 
 // Automatically recover from stale Vite deployment chunks (ChunkLoadError / dynamic import 404)
 window.addEventListener('vite:preloadError', (event) => {

@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { saveResumePlace } from './utils/resumePlace.js';
+import { onScreenChange } from './utils/newVersion.js';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ReviewProvider } from './context/ReviewContext.jsx';
@@ -242,6 +243,8 @@ const NavigationController = () => {
         if (window.gtag) window.gtag('set', 'user_properties', { test_variant: variant });
     }
 
+    // A new release waiting for the student to leave a lesson loads now
+    onScreenChange();
     // The screen the student is on, for Admin → User Analytics
     authService.trackScreen?.(location.pathname + location.search);
 

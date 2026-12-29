@@ -26,6 +26,15 @@ const inlineCssIntoHtml = () => ({
   },
 });
 
+// Website: each build writes /version.json with its own id, and an open tab compares it (src/utils/newVersion.js) to
+// reload onto a new release instead of showing old screens. The id is also baked into the code as __BUILD_ID__.
+const BUILD_ID = String(Date.now());
+const writeVersionFile = () => ({
+  name: 'hy-version-file',
+  apply: 'build',
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ id: BUILD_ID }) }); },
+});
+
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isAndroid = mode === 'android';
@@ -37,7 +46,7 @@ export default defineConfig(({ mode, command }) => {
   const proxyTarget = apiBase || PRODUCTION_API;
 
   return {
-    plugins: [react(), ...(appBuild ? [inlineCssIntoHtml()] : [])],
+    plugins: [react(), writeVersionFile(), ...(appBuild ? [inlineCssIntoHtml()] : [])],
 
     // Built apps (website and Android) leave out console.log / info / debug: the dashboard alone printed whole server
     // answers on every open, which costs time and memory on a cheap phone. Warnings and errors stay. Dev mode keeps all.
@@ -46,6 +55,7 @@ export default defineConfig(({ mode, command }) => {
     // Define global constant so components can use absolute URL in Android builds
     define: {
       __API_BASE__: JSON.stringify(isAndroid ? PRODUCTION_API : ''),
+      __BUILD_ID__: JSON.stringify(command === 'build' ? BUILD_ID : 'dev'),
     },
 
     server: {
