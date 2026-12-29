@@ -53,39 +53,18 @@ function Picture({ src }) {
   );
 }
 
-// Gita chapters, in the same look as the Exam Pass (sold per chapter, not part of the pass)
-function GitaCard({ gita, child, className = '' }) {
+// Gita chapters as one small row in the plans' look (sold per chapter, not part of the pass); opens the Gita page
+function GitaRow({ gita, child, className = '' }) {
   if (!gita) return null;
   return (
-    <div className={`mt-5 bg-white border border-[#E3DCF2] rounded-[20px] p-5 flex flex-col gap-3.5 ${className}`} data-gita-card>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <span className="text-[11px] font-extrabold tracking-[0.1em] text-[#C2410C]">{child ? 'GITA CHAPTERS · ALAG SE' : 'GITA CHAPTERS · SOLD SEPARATELY'}</span>
-          <span className="text-[17px] font-semibold text-[#1B1340]" style={FRED}>{child ? 'Krishna ki kahaniyan, school life ke liye' : 'Bhagavad Gita, for school life'}</span>
-        </div>
-        {gita.status && <span className="shrink-0 text-[11px] font-extrabold text-[#9A3412] bg-[#FFEDD5] border border-[#FDBA74] rounded-full px-[9px] py-[5px]">{gita.status}</span>}
-      </div>
-      {!gita.hasPass && (
-        <div className="flex items-baseline gap-2">
-          <span className="text-[25px] font-bold text-[#1B1340]" style={FRED}>₹{gita.price}</span>
-          {gita.was > gita.price && <span className="text-[13px] font-bold text-[#A89FC4] line-through">₹{gita.was}</span>}
-          <span className="text-[13px] text-[#6B6382]">{child ? 'har chapter · ek baar, hamesha ke liye' : 'per chapter · pay once, yours for good'}</span>
-        </div>
-      )}
-      <div className="flex flex-col gap-[9px]">
-        {(child ? ['Har lesson aur shloka', 'Har line ki recorded audio', 'Har class ke liye'] : ['Every lesson and shloka in the chapter', 'Recorded audio for every line', 'For every class']).map((t) => (
-          <div key={t} className="flex gap-[9px] items-start"><Check /><span className="text-[14px] leading-[1.4] text-[#1B1340]">{t}</span></div>
-        ))}
-      </div>
-      {gita.ask && (
-        <button type="button" onClick={gita.ask} className="flex items-center justify-center gap-[9px] bg-[#16A34A] rounded-[14px] py-3.5 text-[16px] font-bold text-white cursor-pointer" style={FRED}>
-          <WaIcon />Mummy/Papa se poocho
-        </button>
-      )}
-      <button type="button" onClick={gita.open} data-gita-open className="bg-white border-2 border-[#FFC83D] rounded-[14px] p-3 text-center text-[16px] font-semibold text-[#1B1340] cursor-pointer" style={FRED}>
-        {gita.hasPass ? 'See Gita chapters' : child ? `Chapters dekho · ₹${gita.price} each` : `Unlock chapters ₹${gita.price} each`}
-      </button>
-    </div>
+    <button type="button" onClick={gita.open} data-gita-row className={`mt-3.5 w-full flex items-center gap-3 rounded-2xl text-left cursor-pointer bg-white border border-[#E3DCF2] p-[15px] ${className}`}>
+      <span className="flex-grow min-w-0 flex flex-col gap-0.5">
+        <span className="text-[15px] font-extrabold text-[#1B1340]">Gita chapters</span>
+        <span className="text-[12.5px] text-[#6B6382]">{gita.hasPass ? (child ? 'Sab khule hain' : 'All open') : child ? 'Har chapter alag · ek baar, hamesha ke liye' : 'Per chapter · pay once, yours for good'}</span>
+      </span>
+      {!gita.hasPass && <span className="text-[25px] font-bold text-[#1B1340] whitespace-nowrap" style={FRED}>₹{gita.price}</span>}
+      <span className="text-[#A89FC4] text-[20px] font-bold" aria-hidden="true">›</span>
+    </button>
   );
 }
 
@@ -140,7 +119,7 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
           <p className="text-[16px] font-semibold text-[#15803D]" style={FRED}>Exam Pass active</p>
           <p className="mt-1 text-[15px] font-bold text-[#1B1340]">Science{sstLive ? ' and SST are' : ' is'} unlocked till {till}.</p>
         </div>
-        <GitaCard gita={gita} child={!parent} />
+        <GitaRow gita={gita} child={!parent} />
       </div>
     );
   }
@@ -230,7 +209,7 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
             )}
           </div>
 
-          <GitaCard gita={gita} child className="order-7 lg:order-none" />
+          <GitaRow gita={gita} child className="order-4 lg:order-none" />
           <div className="order-7 lg:order-none mt-5 rounded-2xl bg-[#FFF9E8] border border-[#FFE4A1] px-[18px] py-4">
             <p className="m-0 text-[13.5px] leading-[1.5] text-[#6B4A00]">Mummy/Papa ko WhatsApp pe message jayega. Woh tumhare phone pe HoshiYaar kholke "Unlock" daba sakte hain. Koi form nahi.</p>
           </div>
@@ -342,6 +321,7 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
                 </button>
               );
             })}
+            {gita && <GitaRow gita={gita} className="!mt-0" />}
           </div>
         </div>
 
@@ -364,7 +344,6 @@ export default function ExamPassPlans({ access, who, sstLive, user, onPaid, gita
           <p className="m-0 text-center text-[12.5px] leading-[1.45] text-[#6B6382]">One-time payment. No auto-renewal, ever.<br />UPI, cards, netbanking and wallets.</p>
         </div>
 
-        <GitaCard gita={gita} className="order-8 lg:order-none" />
         <div className="order-9 lg:order-none mt-5 py-[18px] border-t border-[#EDE7F6] flex items-center justify-center gap-[7px]">
           <LockIcon size={13} color="#6B6382" /><span className="text-[12px] text-[#6B6382]">Secure payment via Razorpay</span>
         </div>
