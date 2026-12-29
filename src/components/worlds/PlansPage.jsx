@@ -194,7 +194,7 @@ export default function PlansPage({ isMobile = true }) {
 
   return (
     <div className={`w-full font-sans bg-[#F5F3FF] ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
-      <div className={isMobile ? 'px-4 pt-4' : 'max-w-3xl mx-auto pt-4 pb-10'}>
+      <div className={isMobile ? 'px-4 pt-4' : `${examPass && who ? 'max-w-5xl' : 'max-w-3xl'} mx-auto pt-4 pb-10`}>
         <h1 className="text-[24px] font-black text-[#101F33]">{who === 'parent' ? 'Plans for your child' : 'Plans'}</h1>
         <p className="text-[14px] font-semibold text-slate-500">
           {who === 'parent' ? 'One-time payment, no auto-renewal. UPI, cards and netbanking.'
