@@ -208,11 +208,18 @@ export const trialTerms = (access) => {
   return { lessons, hours, guestLessons, passDays, passLabel: `${passMonths} month${passMonths === 1 ? '' : 's'}` };
 };
 
-export const trialMsLeft = (access, now) => {
-  if (!access?.trialEndsAt) return null;
-  const left = Math.max(0, new Date(access.trialEndsAt).getTime() - now);
-  return access.state === 'trial_not_started' && access.trialHoldMs ? Math.max(access.trialHoldMs, left) : left;
+// No trial clock any more: the free trial is only a number of free lessons (set in Admin → Payments).
+// Kept so older callers compile; always null, so no countdown is ever shown.
+export const trialMsLeft = () => null;
+
+/** Free trial lessons still left (Science access, or sstView(access) for SST) */
+export const freeLessonsLeft = (access) => {
+  if (!access) return 0;
+  if (access.lessonsLeft != null) return Math.max(0, Number(access.lessonsLeft) || 0);
+  const limit = Number(access.trialLessonLimit ?? access.lessonLimit) || 0;
+  return Math.max(0, limit - (Number(access.lessonsUsed) || 0));
 };
+export const freeLessonsText = (n) => `${n} free lesson${n === 1 ? '' : 's'} left`;
 
 /** "47h 30m 12s" / "38m 20s" */
 export const clockParts = (ms) => {

@@ -155,7 +155,7 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
 
       setMessage({
         type: 'success',
-        text: `Settings saved successfully! Pro Pass is now ₹${updatedConfig.passPrice} and Free Trial is ${updatedConfig.trialHours}h.`
+        text: `Settings saved successfully! Pro Pass is now ₹${updatedConfig.passPrice} and the free trial is ${updatedConfig.trialLessonLimit ?? config.trialLessonLimit} lessons (no timer).`
       });
       setTimeout(() => setMessage({ type: '', text: '' }), 6000);
     } catch (err) {
@@ -339,27 +339,7 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              {/* 1. Trial Hours */}
-              <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100">
-                <label className="block text-xs font-black text-indigo-900 uppercase tracking-wider mb-1">
-                  Free Trial Time (Hours)
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="1"
-                    max="720"
-                    value={config.trialHours ?? 48}
-                    onChange={(e) => setConfig({ ...config, trialHours: e.target.value })}
-                    className="w-full h-11 px-3.5 rounded-xl border border-indigo-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                  <span className="text-xs font-black text-indigo-600 shrink-0">Hours</span>
-                </div>
-                <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">
-                  Starts on the user's first level played. Default: 48h.
-                </p>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
               {/* 2. Pro Pass Price */}
               <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-100">
@@ -540,21 +520,14 @@ export default function PaymentManager({ subTab = '', onSubTab }) {
             {/* SST world: free lessons per class, then one SST Pass for every SST chapter */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-50 to-sky-50 border border-cyan-200">
               <p className="text-xs font-black text-cyan-900 uppercase tracking-wider mb-3">🗺️ SST world (SST Pass)</p>
-              {/* SST free trial: its own clock, counted like the Science trial */}
+              {/* SST free trial: a number of free lessons, no clock */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                <div>
-                  <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST free trial (hours)</label>
-                  <input type="number" min="0" max="720" value={config.sstTrialHours ?? ''} placeholder={`Same as Science (${config.trialHours})`} data-sst-setting="sstTrialHours"
-                    onChange={(e) => setConfig({ ...config, sstTrialHours: e.target.value })}
-                    className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
-                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Starts at the student's first locked SST lesson, like the Science trial, on its own clock. Leave empty to use the Science trial hours. 0 = no SST trial.</p>
-                </div>
                 <div>
                   <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">SST trial lessons</label>
                   <input type="number" min="0" max="500" value={config.sstTrialLessonLimit ?? ''} placeholder={`Same as Science (${config.trialLessonLimit})`} data-sst-setting="sstTrialLessonLimit"
                     onChange={(e) => setConfig({ ...config, sstTrialLessonLimit: e.target.value })}
                     className="w-full h-11 px-3.5 rounded-xl border border-cyan-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-cyan-600" />
-                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">The trial ends after this many SST lessons or when the hours run out, whichever comes first. Lessons played stay open. Leave empty to use the Science trial lessons.</p>
+                  <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">Free SST lessons (no timer). The trial ends when they are played; played lessons stay open. Leave empty to use the Science number. 0 = no SST trial.</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">

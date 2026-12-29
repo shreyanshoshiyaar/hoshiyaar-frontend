@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import HeaderBar from '../layout/home/HeaderBar.jsx';
-import { trialMsLeft, formatTrialLeft } from '../../context/AccessContext.jsx';
+import { freeLessonsLeft, freeLessonsText } from '../../context/AccessContext.jsx';
 import { sstView } from '../features/Subscription/TrialBanner.jsx';
 import { useHomeArt } from '../../hooks/useHomeArt.js';
 import squadImage from '../../assets/images/solve_squad_characters.webp';
@@ -216,9 +216,9 @@ const scienceStatus = (access, now) => {
   if (!access || access.state === 'open') return null;
   if (access.hasPass || access.state === 'pass') return { icon: 'star', text: 'Science Pro' };
   if (access.locked || access.state === 'trial_ended') return { icon: 'lock', text: 'Free trial over', tone: 'warn' };
-  const ms = trialMsLeft(access, now);
-  if (ms == null) return { icon: 'clock', text: `${Number(access.trialHours) || 48}h free trial` };
-  return { icon: 'clock', text: `Free trial: ${formatTrialLeft(ms)} left`, tone: ms < 6 * 3600e3 ? 'warn' : '' };
+  // No clock: free lessons left (set in Admin → Payments)
+  const n = freeLessonsLeft(access);
+  return { icon: 'gift', text: freeLessonsText(n), tone: n <= 1 ? 'warn' : '' };
 };
 
 // SST: its own free trial, counted like Science's (or the SST Pass)
@@ -228,11 +228,10 @@ const sstStatus = (access, now) => {
   if (sx.passExpiresAt && new Date(sx.passExpiresAt) > new Date(now)) return { icon: 'star', text: 'SST Pass' };
   if (sx.hasPass) return { text: 'Social Science' };
   if (sx.trialState === 'trial_ended') return { icon: 'lock', text: 'Free trial over', tone: 'warn' };
-  // The same countdown as Science: it runs from the first visit, before the first SST lesson too
+  // Free SST lessons left, as for Science (no clock)
   if (sx.trialState === 'trial_active' || sx.trialState === 'trial_not_started') {
-    const ms = trialMsLeft(sstView(access), now);
-    if (ms == null) return { icon: 'clock', text: `${Number(sx.trialHours) || 24}h free trial` };
-    return { icon: 'clock', text: `Free trial: ${formatTrialLeft(ms)} left`, tone: ms < 6 * 3600e3 ? 'warn' : '' };
+    const n = freeLessonsLeft(sstView(access));
+    return { icon: 'gift', text: freeLessonsText(n), tone: n <= 1 ? 'warn' : '' };
   }
   return { text: 'Social Science' };
 };

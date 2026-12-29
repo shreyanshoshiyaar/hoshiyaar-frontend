@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { trialTerms } from '../../../context/AccessContext.jsx';
 import { useNavigate } from 'react-router-dom';
-import { useAccess, trialMsLeft, passTimeLeft } from '../../../context/AccessContext.jsx';
+import { useAccess, trialMsLeft, passTimeLeft, freeLessonsLeft } from '../../../context/AccessContext.jsx';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import GuestVerifyModal from '../../forms/GuestVerifyModal.jsx';
 import PaywallModal from './PaywallModal.jsx';
@@ -65,7 +65,7 @@ export const sstView = (a) => {
   if (s.hasPass || !s.trialState || s.trialState === 'off') return { state: 'open' };
   return {
     state: s.trialState, trialEndsAt: s.trialEndsAt, trialHoldMs: s.trialHoldMs, trialClockAt: s.trialClockAt, trialHours: s.trialHours, trialLessonLimit: s.trialLessonLimit,
-    lessonsUsed: s.trialLessonsUsed, lessonLimit: s.trialLessonLimit, trialEndReason: s.trialEndReason, isGuest: a.isGuest, plan,
+    lessonsUsed: s.trialLessonsUsed, lessonLimit: s.trialLessonLimit, lessonsLeft: s.trialLessonsLeft, trialEndReason: s.trialEndReason, isGuest: a.isGuest, plan,
   };
 };
 
@@ -161,11 +161,11 @@ export default function TrialBanner({ world = 'science' }) {
   } else if (access.state === 'trial_ended') {
     left = (
       <div className="flex items-center gap-3 min-w-0">
-        <Stopwatch className="w-11 h-11 min-[380px]:w-12 min-[380px]:h-12 shrink-0 opacity-80" />
+        <span className="text-[2.2rem] leading-none shrink-0" aria-hidden="true">🔒</span>
         <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-wider text-[#FDA4AF] whitespace-nowrap">{sst ? 'SST free trial ended' : 'Free trial ended'}</p>
           <p className="font-black text-white text-sm sm:text-base leading-tight">
-            {access.trialEndReason === 'lessons' ? `All ${trialTerms(access).lessons} free lessons played` : `Your ${trialTerms(access).hours} hours are over`}
+            {`All ${trialTerms(access).lessons} free lessons played`}
           </p>
           <p className="text-[11px] font-bold text-indigo-200">Played lessons stay open</p>
         </div>
@@ -176,7 +176,7 @@ export default function TrialBanner({ world = 'science' }) {
     const clock = msLeft != null ? clockParts(msLeft) : null;
     left = (
       <div className="flex items-center gap-3 min-w-0">
-        <Stopwatch className="w-11 h-11 min-[380px]:w-12 min-[380px]:h-12 shrink-0" />
+        <span className="text-[2.2rem] leading-none shrink-0" aria-hidden="true">🎁</span>
         <div className="min-w-0">
           <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#FCD34D]">Free trial</p>
           <p className="font-black text-white text-sm sm:text-base leading-tight">
@@ -199,26 +199,15 @@ export default function TrialBanner({ world = 'science' }) {
       </div>
     );
   } else {
-    const notStarted = access.state === 'trial_not_started';
-    // Not started: the server's running pre-trial clock (older servers send none: show the full trial)
-    const clock = msLeft != null ? clockParts(msLeft) : { h: access.trialHours || 48, m: 0, s: 0 };
-    const ticking = msLeft != null;
+    // No clock: the trial is a number of free lessons
+    const leftN = freeLessonsLeft(access);
     left = (
       <div className="flex items-center gap-2 min-[380px]:gap-3 shrink-0">
-        <Stopwatch className="w-11 h-11 min-[380px]:w-[56px] min-[380px]:h-[56px] shrink-0" />
+        <span className="text-[2.4rem] min-[380px]:text-[2.8rem] leading-none shrink-0" aria-hidden="true">🎁</span>
         <div className="min-w-0">
           <p className="text-[11px] min-[380px]:text-[13px] font-black uppercase tracking-[0.2em] text-[#FCD34D] whitespace-nowrap leading-none mb-1.5">{sst ? 'SST free trial' : 'Free trial'}</p>
-          <p className={`hy-timer-bob font-black leading-none tabular-nums text-[1.55rem] min-[360px]:text-[1.85rem] min-[390px]:text-[2.2rem] tracking-tight ${urgent ? 'text-[#FDA4AF]' : 'text-white'}`}>
-            {clock.h > 0 && (
-              <>
-                <span key={`h${clock.h}`} className="hy-tick inline-block">{clock.h}</span><span className="text-[0.52em] font-black text-indigo-200 ml-0.5 mr-1">h</span>
-              </>
-            )}
-            <span key={`m${clock.m}`} className="hy-tick inline-block">{String(clock.m).padStart(clock.h > 0 ? 2 : 1, '0')}</span><span className="text-[0.52em] font-black text-indigo-200 ml-0.5 mr-1">m</span>
-            {/* Re-keyed every second, so each new value pops in */}
-            <span key={`s${clock.s}`} className={`${ticking ? 'hy-tick' : ''} inline-block text-[#FCD34D]`}>{String(clock.s ?? 0).padStart(2, '0')}</span><span className="text-[0.52em] font-black text-indigo-200 ml-0.5">s</span>
-          </p>
-          <p className="text-[12px] min-[380px]:text-[14px] font-bold text-indigo-200 leading-tight whitespace-nowrap mt-0.5">{notStarted && !ticking ? `${access.trialHours || 48} hours free` : 'left'}</p>
+          <p data-free-lessons-left={leftN} className="hy-timer-bob font-black leading-none tabular-nums text-[1.85rem] min-[390px]:text-[2.2rem] tracking-tight text-white">{leftN}</p>
+          <p className="text-[12px] min-[380px]:text-[14px] font-bold text-indigo-200 leading-tight whitespace-nowrap mt-0.5">{leftN === 1 ? 'free lesson left' : 'free lessons left'}</p>
         </div>
       </div>
     );

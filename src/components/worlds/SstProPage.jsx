@@ -108,7 +108,7 @@ export default function SstProPage() {
       : free ? `First ${free} lessons of each class free` : 'Unlock every SST lesson';
 
   const faq = [
-    ['How does it work?', `${free ? `The first ${free} SST lessons of each class are free. ` : ''}${trialOn ? `Then the SST free trial: ${s.trialHours} hours and up to ${s.trialLessonLimit} lessons, from your first locked lesson. ` : ''}After that, one SST Pass opens every Social Science lesson for ${months} months, for ₹${price}.`],
+    ['How does it work?', `${free ? `The first ${free} SST lessons of each class are free. ` : ''}${trialOn ? `Then ${s.trialLessonLimit} more free SST lessons, no timer. ` : ''}After that, one SST Pass opens every Social Science lesson for ${months} months, for ₹${price}.`],
     ['Does it renew?', `No. It is a one-time payment. After ${months} months it simply ends, and nothing is charged again. Lessons you already played stay open.`],
     ['Is it separate from Science Pro?', 'Yes. The SST Pass opens the Social Science world, Science Pro opens the Science world, and Gita chapters are bought on their own.'],
     ['Can I buy it again?', `Yes. Buying again while it is still running adds another ${months} months on top.`],
@@ -166,7 +166,7 @@ export default function SstProPage() {
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
               <div className="rounded-xl bg-[#F5FBFC] px-3 py-2"><p className="font-bold text-slate-500">Trial started</p><p className="font-black text-slate-900">{s.trialStartedAt ? formatDate(s.trialStartedAt) : 'With your first lesson'}</p></div>
-              <div className="rounded-xl bg-[#F5FBFC] px-3 py-2"><p className="font-bold text-slate-500">{s.trialState === 'trial_ended' ? 'Played lessons' : 'Trial ends'}</p><p className="font-black text-slate-900">{s.trialState === 'trial_ended' ? 'Still open' : s.trialStartedAt && s.trialEndsAt ? formatDate(s.trialEndsAt) : `${s.trialHours} hours later`}</p></div>
+              <div className="rounded-xl bg-[#F5FBFC] px-3 py-2"><p className="font-bold text-slate-500">{s.trialState === 'trial_ended' ? 'Played lessons' : 'Free lessons left'}</p><p className="font-black text-slate-900">{s.trialState === 'trial_ended' ? 'Still open' : Math.max(0, (Number(s.trialLessonLimit) || 0) - (Number(s.trialLessonsUsed) || 0))}</p></div>
             </div>
           </section>
         )}

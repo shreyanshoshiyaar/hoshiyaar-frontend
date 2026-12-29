@@ -1,7 +1,7 @@
 import React from 'react';
 import { trialTerms } from '../../../context/AccessContext.jsx';
 import { useNavigate } from 'react-router-dom';
-import { useAccess, trialMsLeft, passTimeLeft } from '../../../context/AccessContext.jsx';
+import { useAccess, passTimeLeft, freeLessonsLeft, freeLessonsText } from '../../../context/AccessContext.jsx';
 import { useShowPro } from '../../../hooks/useShowPro.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { getLastWorld } from '../../../utils/world.js';
@@ -32,10 +32,9 @@ export default function ProPlanCard({ className = '' }) {
   if (access?.state === 'open' && sst) status = 'Every SST lesson is open';
   else if (access?.state === 'pass') status = `${pro} active · ${passTimeLeft(access, now)?.text || `till ${formatDate(access.passExpiresAt)}`}`;
   else if (access?.state === 'trial_ended') status = `Free trial ended · unlock for ₹${Number(access?.plan?.amount) || 99}`;
-  else if (access?.state === 'trial_active' || access?.state === 'guest_limit' || (access?.state === 'trial_not_started' && trialMsLeft(access, now) != null)) {
-    const ms = trialMsLeft(access, now);
-    status = `Free trial · ${ms != null ? hoursLeft(ms) : ''}`;
-  } else if (access?.state === 'trial_not_started') status = `Free trial: ${trialTerms(access).hours} hours, starts with your first lesson`;
+  else if (access?.state === 'trial_active' || access?.state === 'guest_limit' || access?.state === 'trial_not_started') {
+    status = `Free trial · ${freeLessonsText(freeLessonsLeft(access))}`;
+  }
 
   return (
     <button

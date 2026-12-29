@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAccess, trialMsLeft } from '../../context/AccessContext.jsx';
+import { useAccess, freeLessonsLeft, freeLessonsText } from '../../context/AccessContext.jsx';
 import { useServerNow } from '../../hooks/useServerNow.js';
 import { useWorlds } from '../../hooks/useWorlds.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -139,14 +139,14 @@ export default function PlansPage({ isMobile = true }) {
   const sstMonths = Math.max(1, Math.round((Number(sx.durationDays) || 180) / 30));
   const sstStatus = sstEnd ? `Active till ${fmtDate(sstEnd)}` : (allOpenOf(access) || sx.hasPass) ? 'All open' : sx.trialState === 'trial_ended' ? 'Trial ended'
     : sx.trialState === 'trial_active' || sx.trialState === 'trial_not_started'
-      ? (hoursLeft(trialMsLeft(sstView(access), now)) != null ? `Trial · ${hoursLeft(trialMsLeft(sstView(access), now))}h left` : 'Free trial')
+      ? `Trial · ${freeLessonsText(freeLessonsLeft(sstView(access)))}`
       : Number(sx.freeLessons) > 0 ? `${sx.freeLessons} lessons free` : '';
 
   const st = access?.state;
   const scienceStatus = st === 'pass'
     ? `Active till ${fmtDate(access?.passExpiresAt)}`
     : st === 'trial_active' || st === 'trial_not_started'
-      ? (hoursLeft(trialMsLeft(access, now)) != null ? `Trial · ${hoursLeft(trialMsLeft(access, now))}h left` : 'Free trial')
+      ? `Trial · ${freeLessonsText(freeLessonsLeft(access))}`
       : st === 'trial_ended' ? 'Trial ended' : st === 'open' ? 'All open' : '';
   // Everything open (admin, or the paywall switched off): nothing to buy, say so plainly
   const allOpen = st === 'open';

@@ -328,28 +328,7 @@ const SystemSettingsManager = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
-          {/* Trial Hours */}
-          <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100">
-            <label className="block text-xs font-black text-indigo-900 uppercase tracking-wider mb-1">
-              Free Trial Time (Hours)
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min="1"
-                max="720"
-                value={trialConfig.trialHours ?? 48}
-                onChange={(e) => setTrialConfig({ ...trialConfig, trialHours: e.target.value })}
-                className="w-full h-11 px-3.5 rounded-xl border border-indigo-200 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-              <span className="text-xs font-black text-indigo-600 shrink-0">Hours</span>
-            </div>
-            <p className="text-[11px] text-gray-500 mt-1.5 leading-snug">
-              Countdown starts on first level played. Default: 48h.
-            </p>
-          </div>
-
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
           {/* Pro Pass Price */}
           <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-100">
             <label className="block text-xs font-black text-amber-900 uppercase tracking-wider mb-1">

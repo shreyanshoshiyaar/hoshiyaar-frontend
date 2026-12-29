@@ -65,7 +65,7 @@ export default function TrialStudentsPanel() {
       <div>
         <h3 className="text-lg font-black text-gray-900">Free trial students</h3>
         <p className="text-sm text-gray-500">
-          Everyone who started the {s?.trialHours ?? 48}-hour / {s?.trialLessonLimit ?? 10}-lesson free trial. Students whose trial is over
+          Everyone who started the {s?.trialLessonLimit ?? 10}-free-lesson trial (no timer). Students whose trial is over
           automatically get a push about the ₹99 offer 1 day and 4 days after it ends (5:30 pm), if notifications are on for them.
         </p>
       </div>

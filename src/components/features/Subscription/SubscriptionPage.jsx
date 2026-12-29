@@ -214,7 +214,7 @@ export default function SubscriptionPage() {
       : state === 'trial_active' || state === 'guest_limit'
         ? 'Free trial running'
         : state === 'trial_not_started'
-          ? (msLeft != null ? 'Free trial running' : `Free trial · ${access?.trialHours ?? 48} hours`)
+          ? `Free trial · ${lessonCap} free lessons`
           : 'All lessons open';
 
   return (
@@ -297,7 +297,7 @@ export default function SubscriptionPage() {
           ) : (
             <>
               <DetailRow icon="calendar" label="Trial started" value={access?.trialStartedAt ? formatDate(access.trialStartedAt, true, false) : 'With your first lesson'} />
-              <DetailRow icon="calendar" label="Trial ends" value={access?.trialEndsAt ? formatDate(access.trialEndsAt, true, false) : `${access?.trialHours ?? 48} hours later`} />
+              <DetailRow icon="book" label="Free lessons left" value={String(Math.max(0, lessonCap - lessonsUsed))} />
               {state === 'trial_ended' && <DetailRow icon="replay" label="Played lessons" value="Still open" />}
             </>
           )}

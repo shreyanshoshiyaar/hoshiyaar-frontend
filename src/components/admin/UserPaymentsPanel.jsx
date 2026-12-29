@@ -132,7 +132,7 @@ export default function UserPaymentsPanel({ userId }) {
           </button>
         )}
       </div>
-      {/* Admin: extend the free trial (more hours, extra lessons, or a fresh trial) */}
+      {/* Admin: extend the free trial (extra lessons, or a fresh trial); no clock */}
       {!pass.active && (() => {
         const hrs = Number(trialHours);
         const extra = extraLessons === '' ? Number(trial.extraLessons || 0) : Number(extraLessons);
@@ -145,24 +145,10 @@ export default function UserPaymentsPanel({ userId }) {
                 {trial.state === 'trial_not_started' ? 'Not started' : ended ? 'Ended' : 'Running'}
               </span>
               <span className="text-[11px] font-semibold text-slate-500">
-                {trial.endsAt ? `${new Date(trial.endsAt) > new Date() ? 'ends' : 'ended'} ${fmt(trial.endsAt, true)} · ` : ''}
-                {trial.lessonsPlayed} of {trial.lessonLimit ?? '?'} lessons{trial.extraLessons ? ` (incl. ${trial.extraLessons} extra)` : ''}
+                                {trial.lessonsPlayed} of {trial.lessonLimit ?? '?'} lessons{trial.extraLessons ? ` (incl. ${trial.extraLessons} extra)` : ''}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <input type="number" min="1" max="720" value={trialHours} onChange={(e) => setTrialHours(e.target.value)}
-                className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold" aria-label="Hours to add" />
-              <span className="text-[11px] font-semibold text-slate-500">hours</span>
-              <button
-                className={`${btn} bg-sky-50 border-sky-300 text-sky-900`}
-                disabled={Boolean(busy) || !trial.startedAt || !(hrs >= 1 && hrs <= 720)}
-                title={trial.startedAt ? '' : 'The trial has not started yet'}
-                onClick={() => act('trial_hours', `Add ${hrs} hours to this student's free trial?`,
-                  () => paymentService.adminTrial(userId, 'add_hours', { hours: hrs }), `Trial extended by ${hrs} hours.`)}
-              >
-                {busy === 'trial_hours' ? 'Adding…' : 'Add hours'}
-              </button>
-              <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden="true" />
               <input type="number" min="0" max="100" value={extraLessons === '' ? String(trial.extraLessons || 0) : extraLessons}
                 onChange={(e) => setExtraLessons(e.target.value)}
                 className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold" aria-label="Extra trial lessons" />

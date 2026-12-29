@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useAccess, trialMsLeft } from '../../../context/AccessContext.jsx';
+import { useAccess, freeLessonsLeft } from '../../../context/AccessContext.jsx';
 import { useServerNow } from '../../../hooks/useServerNow.js';
 
 const StopwatchIcon = ({ className = '' }) => (
@@ -86,9 +86,9 @@ export default function TrialPromoModal({ isOpen, onClose }) {
 
   if (!isOpen || !access || access.state === 'pass') return null;
 
-  const msLeft = trialMsLeft(access, now);
   const notStarted = access.state === 'trial_not_started';
-  const clock = notStarted ? { h: access.trialHours || 48, m: 0, s: 0 } : clockParts(msLeft);
+  // No clock: the free trial is a number of free lessons
+  const leftN = freeLessonsLeft(access);
 
   const progressPercent = Math.max(0, (remainingSecs / AUTO_DISMISS_SECONDS) * 100);
 
@@ -141,44 +141,31 @@ export default function TrialPromoModal({ isOpen, onClose }) {
 
           {/* Top Badge */}
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/25 to-purple-500/25 border border-amber-300/40 text-amber-300 text-[11px] font-black uppercase tracking-wider mb-3.5 shadow-sm">
-            <span>⏳</span>
+            <span>🎁</span>
             <span>{notStarted ? 'Free Trial Ready' : 'Free Trial Active'}</span>
           </div>
 
-          {/* Big Animated Stopwatch */}
           <div className="relative mx-auto w-20 h-20 mb-3 flex items-center justify-center">
-            {/* Outer pulse ring */}
             <span className="absolute inset-0 rounded-full bg-amber-400/20 animate-ping opacity-60" />
-            <span className="absolute inset-1 rounded-full bg-gradient-to-tr from-amber-400/30 to-purple-500/30 blur-sm" />
-            <StopwatchIcon className="relative w-16 h-16 drop-shadow-[0_4px_12px_rgba(245,158,11,0.5)] transform hover:scale-105 transition-transform" />
+            <span className="relative text-5xl" aria-hidden="true">🎁</span>
           </div>
 
           {/* Title */}
           <h3 className="text-sm font-black uppercase tracking-[0.2em] text-amber-300 mb-1">
-            {notStarted ? '48-Hour Free Trial' : 'Remaining Free Trial'}
+            {notStarted ? 'Free lessons ready' : 'Free lessons left'}
           </h3>
 
-          {/* Huge Live Timer */}
           <div className="my-2.5 py-2.5 px-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-            <p className="font-black tabular-nums tracking-tight text-3xl sm:text-4xl text-white leading-none">
-              {clock.h > 0 && (
-                <>
-                  {clock.h}
-                  <span className="text-base font-black text-indigo-200 ml-0.5 mr-1.5">h</span>
-                </>
-              )}
-              {String(clock.m).padStart(clock.h > 0 ? 2 : 1, '0')}
-              <span className="text-base font-black text-indigo-200 ml-0.5 mr-1.5">m</span>
-              {String(clock.s ?? 0).padStart(2, '0')}
-              <span className="text-base font-black text-indigo-200 ml-0.5">s</span>
+            <p data-free-lessons-left={leftN} className="font-black tabular-nums tracking-tight text-3xl sm:text-4xl text-white leading-none">
+              {leftN}<span className="text-base font-black text-indigo-200 ml-1.5">{leftN === 1 ? 'free lesson' : 'free lessons'}</span>
             </p>
           </div>
 
           {/* Subtitle / Caption */}
           <p className="text-xs font-semibold text-indigo-200/90 leading-snug mt-2">
             {notStarted
-              ? 'Starts automatically when you play your first lesson!'
-              : 'Enjoy full access to your lessons during your free trial!'}
+              ? 'Play any lesson. No timer, no rush!'
+              : 'No timer, no rush. Play your next lesson!'}
           </p>
 
           {/* Auto-closing animated indicator pill at bottom */}
