@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
+import { saveResumePlace } from './utils/resumePlace.js';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { ReviewProvider } from './context/ReviewContext.jsx';
@@ -245,17 +246,17 @@ const NavigationController = () => {
     authService.trackScreen?.(location.pathname + location.search);
 
     // Don't save transient pages like login or loading
-    const skipSave = ['/login', '/signup', '/loading'].includes(location.pathname);
+    const skipSave = ['/', '/login', '/signup', '/loading', '/start', '/onboard', '/welcome'].includes(location.pathname);
     if (!skipSave) {
       try {
-        localStorage.setItem('hoshiyaar_last_path', location.pathname + location.search);
+        saveResumePlace(location.pathname + location.search);
       } catch (e) {
         console.warn('Could not save to localStorage', e);
       }
     }
 
     // 4. Save lesson module resume path
-    const match = location.pathname.match(/^\/learn\/module\/([^/]+)\/(concept|mcq|fillups|rearrange|descriptive|engagement)\/([0-9]+)\/?$/);
+    const match = location.pathname.match(/^\/learn\/module\/([^/]+)\/(concept|sst|story|blackboard|mcq|fillups|rearrange|descriptive|engagement)\/([0-9]+)\/?$/);
     if (match) {
       try {
         const moduleNumber = match[1];

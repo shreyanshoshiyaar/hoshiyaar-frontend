@@ -1,4 +1,5 @@
 // src/components/layout/HomePage.jsx
+import { takeResumePlace } from '../../utils/resumePlace.js';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -37,10 +38,13 @@ const HomePage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Logged in users land on the home screen
+  // Logged in users go back to where they left off (once per app session), otherwise to Home
+  // Worked out once: this effect runs again when the user object refreshes
+  const resumeRef = React.useRef(null);
   useEffect(() => {
     if (user) {
-      navigate('/home', { replace: true });
+      if (resumeRef.current == null) resumeRef.current = takeResumePlace() || '/home';
+      navigate(resumeRef.current, { replace: true });
     }
   }, [user, navigate]);
 
