@@ -205,7 +205,7 @@ export default function PlansPage({ isMobile = true }) {
 
         <div className={examPass && who ? 'space-y-5' : 'mt-5 space-y-5'}>
           {examPass && who
-            ? <><ExamPassPlans access={access} who={who} sstLive={sstLive} user={user} onPaid={() => refresh?.()} />{cards.gita}</>
+            ? <><ExamPassPlans access={access} who={who} sstLive={sstLive} user={user} onPaid={() => refresh?.()} gita={{ price: gitaPrice, was: Number(g.originalPrice) || 0, status: gitaStatus, hasPass: Boolean(g.hasPass), open: () => navigate('/gita-pro'), ask: student && !g.hasPass ? () => askParentOnWhatsApp({ world: 'gita', price: gitaPrice }) : null }} /></>
             : order.map((w) => cards[w])}
         </div>
         {!(examPass && who) && <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>}
