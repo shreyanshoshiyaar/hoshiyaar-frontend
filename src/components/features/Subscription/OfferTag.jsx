@@ -26,34 +26,6 @@ const STYLES = `
   @media (prefers-reduced-motion:reduce){.hy-offer-shine,.hy-offer-tick,.hy-offer-blink,.hy-offer-urgent{animation:none}}
 `;
 
-const parts = (ms) => {
-  const t = Math.max(0, Math.floor(ms / 1000));
-  return { d: Math.floor(t / 86400), h: Math.floor((t % 86400) / 3600), m: Math.floor((t % 3600) / 60), s: t % 60 };
-};
-
-// One flip-style box: number + small unit
-const Seg = ({ value, unit, tick, lastDay, big }) => (
-  <span className="flex items-baseline">
-    <span className={`relative inline-flex items-center justify-center ${big ? 'min-w-[30px] h-[30px] text-[16px]' : 'min-w-[22px] h-[24px] text-[12.5px] ph:min-w-[25px] ph:h-[26px] ph:text-[14px]'} px-[3px] ph:px-1 rounded-[6px] ph:rounded-[7px] bg-gradient-to-b from-[#4C1D95] to-[#2E0854] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_2px_0_rgba(46,8,84,0.35)] overflow-hidden font-black tabular-nums leading-none ${lastDay ? 'text-[#FCA5A5]' : 'text-[#FDE68A]'}`}>
-      <span className="absolute inset-x-0 top-1/2 h-px bg-black/30" aria-hidden="true" />
-      <span key={tick ? value : undefined} className={tick ? 'hy-offer-tick relative' : 'relative'}>{String(value).padStart(2, '0')}</span>
-    </span>
-    <span className={`ml-px ph:ml-[2px] ${big ? 'text-[10px]' : 'text-[8px] ph:text-[9px]'} font-black uppercase text-[#3B0764]/70`}>{unit}</span>
-  </span>
-);
-
-const Countdown = ({ ms, lastDay, big = false }) => {
-  const { d, h, m, s } = parts(ms);
-  return (
-    <span className={`shrink-0 flex items-center ${big ? 'gap-1.5' : 'gap-[3px] ph:gap-1'}`}>
-      {d > 0 && <Seg value={d} unit="d" lastDay={lastDay} big={big} />}
-      <Seg value={h} unit="h" lastDay={lastDay} big={big} />
-      <Seg value={m} unit="m" lastDay={lastDay} big={big} />
-      <Seg value={s} unit="s" tick lastDay={lastDay} big={big} />
-    </span>
-  );
-};
-
 /**
  * "Limited time offer" tag with the offer price and a live countdown, shown only while an offer runs
  * (Admin → Payments) and the student has no Pro. Tapping it opens the Pro page with checkout.
@@ -74,20 +46,17 @@ export default function OfferTag({ variant = 'strip', rounded = false, className
   const endsMs = own ? (own.offerEndsAt ? new Date(own.offerEndsAt).getTime() || 0 : 0) : offerEndsAtMs(access);
   if (own || gita || sst ? (!own || own.hasPass || access?.state === 'open' || !(endsMs > now)) : !offerRunning(access, now)) return null;
 
-  const msLeft = endsMs - now;
-  const lastDay = msLeft < 24 * 3600 * 1000;
+  // No ticking clock: just the date the offer price lasts till
+  const endsOn = new Date(endsMs).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
   const price = own ? (Number(own.price) || 99) : (Number(access?.plan?.amount) || 99);
   const was = own ? (Number(own.originalPrice) || 0) : (Number(access?.plan?.discountedFrom) || 0);
   const proName = gita ? 'A Gita chapter' : sst ? 'SST Pass' : 'Pro';
 
   if (variant === 'plan') {
     return (
-      <div className={`relative flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-[#FDE68A] via-[#FCD34D] to-[#F59E0B] px-2.5 ph:px-3 py-2.5 ${lastDay ? 'hy-offer-urgent' : ''} ${className}`} role="timer">
-        <style>{STYLES}</style>
-        <span className="min-w-0 truncate text-[11px] ph:text-[12.5px] font-black uppercase tracking-wide ph:tracking-wider text-[#3B0764]">
-          {lastDay ? 'Last day!' : <><span className="hidden ph:inline">Offer </span>ends in</>}
-        </span>
-        <Countdown ms={msLeft} lastDay={lastDay} />
+      <div data-offer-till={endsOn} className={`relative flex items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-[#FDE68A] via-[#FCD34D] to-[#F59E0B] px-2.5 ph:px-3 py-2.5 ${className}`}>
+        <span className="min-w-0 truncate text-[11px] ph:text-[12.5px] font-black uppercase tracking-wide ph:tracking-wider text-[#3B0764]">Special price</span>
+        <span className="shrink-0 text-[12px] ph:text-[13px] font-black text-[#3B0764]">till {endsOn}</span>
       </div>
     );
   }
@@ -96,9 +65,9 @@ export default function OfferTag({ variant = 'strip', rounded = false, className
     <button
       type="button"
       onClick={() => navigate(gita ? '/gita-pro' : sst ? '/sst-pro' : '/subscription?offer=1')}
-      className={`relative w-full overflow-hidden bg-gradient-to-r from-[#FDE68A] via-[#FCD34D] to-[#F59E0B] text-[#3B0764] cursor-pointer active:brightness-95 ${rounded ? 'rounded-2xl border border-[#F59E0B]/60 shadow-[0_6px_16px_rgba(245,158,11,0.3)]' : 'border-b border-[#D97706]/40 shadow-[0_2px_8px_rgba(180,83,9,0.2)]'} ${lastDay && rounded ? 'hy-offer-urgent' : ''} ${className}`}
-      role="timer"
-      aria-label={`Limited time offer: ${proName} for ₹${price}, ends in ${offerClock(msLeft)}`}
+      className={`relative w-full overflow-hidden bg-gradient-to-r from-[#FDE68A] via-[#FCD34D] to-[#F59E0B] text-[#3B0764] cursor-pointer active:brightness-95 ${rounded ? 'rounded-2xl border border-[#F59E0B]/60 shadow-[0_6px_16px_rgba(245,158,11,0.3)]' : 'border-b border-[#D97706]/40 shadow-[0_2px_8px_rgba(180,83,9,0.2)]'} ${className}`}
+      data-offer-till={endsOn}
+      aria-label={`Limited time offer: ${proName} for ₹${price}, till ${endsOn}`}
     >
       <style>{STYLES}</style>
       <span className="hy-offer-shine pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-white/60 to-transparent" aria-hidden="true" />
@@ -113,7 +82,10 @@ export default function OfferTag({ variant = 'strip', rounded = false, className
             </span>
           </span>
         </span>
-        <Countdown ms={msLeft} lastDay={lastDay} />
+        <span className="shrink-0 flex flex-col items-end leading-none">
+          <span className="rounded-full bg-[#3B0764] px-3 py-1.5 text-[12px] ph:text-[13px] font-black text-[#FDE68A]">Unlock ›</span>
+          <span className="mt-[3px] text-[9.5px] font-bold text-[#3B0764]/70">till {endsOn}</span>
+        </span>
       </span>
     </button>
   );
