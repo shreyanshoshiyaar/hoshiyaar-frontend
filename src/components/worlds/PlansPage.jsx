@@ -10,14 +10,13 @@ import { sstView } from '../features/Subscription/TrialBanner.jsx';
 import { askParentOnWhatsApp } from '../../utils/askParent.js';
 import ExamPassPlans from './ExamPassPlans.jsx';
 
-// "Parent or student?": asked each time the Plans page opens; the last answer is marked
+// "Parent or student?": asked each time the Plans page opens
 const WHO_KEY = 'hy_plans_who';
-const lastWho = () => { try { return localStorage.getItem(WHO_KEY) || ''; } catch { return ''; } };
 const WHO = [
   { who: 'parent', label: "I'm a parent", hint: 'Main parent hoon' },
   { who: 'student', label: "I'm a student", hint: 'Main student hoon' },
 ];
-function WhoDialog({ pick, last }) {
+function WhoDialog({ pick }) {
   return createPortal(
     <div className="fixed inset-0 z-[10050] bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Are you a parent or a student?">
       <div className="w-full max-w-md bg-white rounded-[28px] p-5 sm:p-6 shadow-2xl" style={{ fontFamily: "'Nunito', sans-serif" }}>
@@ -31,10 +30,9 @@ function WhoDialog({ pick, last }) {
               type="button"
               onClick={() => pick(o.who)}
               data-plans-who={o.who}
-              aria-pressed={last === o.who}
-              className={`text-left rounded-2xl border-2 hover:border-[#7C3AED] active:scale-[0.98] transition-all p-3.5 min-h-[64px] ${last === o.who ? 'border-[#7C3AED] bg-violet-50' : 'border-slate-200 bg-slate-50'}`}
+              className="text-left rounded-2xl border-2 hover:border-[#7C3AED] active:scale-[0.98] transition-all p-3.5 min-h-[64px] border-slate-200 bg-slate-50"
             >
-              <span className="flex items-center justify-between gap-1 text-base font-black text-slate-900">{o.label}{last === o.who && <span className="text-[10px] font-black text-[#7C3AED] uppercase">Last time</span>}</span>
+              <span className="block text-base font-black text-slate-900">{o.label}</span>
               <span className="block text-xs text-slate-500 mt-1">{o.hint}</span>
             </button>
           ))}
@@ -42,6 +40,23 @@ function WhoDialog({ pick, last }) {
       </div>
     </div>,
     document.body
+  );
+}
+
+// Behind the "parent or student?" question while the Exam Pass is on: the new page's look, empty
+function ExamPassBackdrop() {
+  return (
+    <div aria-hidden="true" className="animate-pulse">
+      <div className="flex items-center justify-between py-4 border-b border-[#EDE7F6]">
+        <span className="text-[20px] font-bold text-[#2E1065]" style={{ fontFamily: 'Fredoka, sans-serif' }}>HoshiYaar</span>
+        <span className="text-[11px] font-extrabold tracking-[0.08em] text-[#8A5A00] bg-[#FFF2CC] border border-[#FFD98A] rounded-full px-2.5 py-[5px]">SEM 2 EXAM PASS</span>
+      </div>
+      <div className="mt-5 h-[300px] rounded-[20px] bg-[#2E1065]/90" />
+      <div className="mt-3.5 flex gap-2">{[0, 1, 2].map((i) => <div key={i} className="flex-1 h-[58px] rounded-xl bg-white border border-[#EDE7F6]" />)}</div>
+      <div className="mt-5 h-[76px] rounded-2xl bg-[#FFFBEF] border-2 border-[#FFC83D]" />
+      <div className="mt-2.5 h-[72px] rounded-2xl bg-white border border-[#E3DCF2]" />
+      <div className="mt-2.5 h-[72px] rounded-2xl bg-white border border-[#E3DCF2]" />
+    </div>
   );
 }
 
@@ -193,9 +208,9 @@ export default function PlansPage({ isMobile = true }) {
   const examPass = Boolean(access?.plan?.passUntil) && !allOpen;
 
   return (
-    <div className={`w-full font-sans ${examPass && who ? 'bg-[#FFFDF8]' : 'bg-[#F5F3FF]'} ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
-      <div className={isMobile ? 'px-4 pt-4' : `${examPass && who ? 'max-w-5xl' : 'max-w-3xl'} mx-auto pt-4 pb-10`}>
-        {!(examPass && who) && (<>
+    <div className={`w-full font-sans ${examPass ? 'bg-[#FFFDF8]' : 'bg-[#F5F3FF]'} ${isMobile ? 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar' : 'h-full overflow-y-auto px-6'}`} style={isMobile ? { paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' } : undefined}>
+      <div className={isMobile ? 'px-4 pt-4' : `${examPass ? 'max-w-5xl' : 'max-w-3xl'} mx-auto pt-4 pb-10`}>
+        {!examPass && (<>
         <h1 className="text-[24px] font-black text-[#101F33]">{who === 'parent' ? 'Plans for your child' : 'Plans'}</h1>
         <p className="text-[14px] font-semibold text-slate-500">
           {who === 'parent' ? 'One-time payment, no auto-renewal. UPI, cards and netbanking.'
@@ -203,14 +218,16 @@ export default function PlansPage({ isMobile = true }) {
         </p>
         </>)}
 
-        <div className={examPass && who ? 'space-y-5' : 'mt-5 space-y-5'}>
-          {examPass && who
+        <div className={examPass ? 'space-y-5' : 'mt-5 space-y-5'}>
+          {examPass && !who
+            ? <ExamPassBackdrop />
+            : examPass
             ? <><ExamPassPlans access={access} who={who} sstLive={sstLive} user={user} onPaid={() => refresh?.()} gita={{ price: gitaPrice, was: Number(g.originalPrice) || 0, status: gitaStatus, hasPass: Boolean(g.hasPass), open: () => navigate('/gita-pro'), ask: student && !g.hasPass ? () => askParentOnWhatsApp({ world: 'gita', price: gitaPrice }) : null }} /></>
             : order.map((w) => cards[w])}
         </div>
-        {!(examPass && who) && <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>}
+        {!examPass && <p className="mt-5 text-center text-[12px] font-semibold text-slate-400">No auto-renewal. Lessons you played stay open.</p>}
       </div>
-      {!who && <WhoDialog pick={pickWho} last={lastWho()} />}
+      {!who && <WhoDialog pick={pickWho} />}
     </div>
   );
 }
