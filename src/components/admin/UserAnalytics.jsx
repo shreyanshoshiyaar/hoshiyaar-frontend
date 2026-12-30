@@ -31,6 +31,20 @@ const formatDuration = (mins) => {
 };
 
 // Helper for human-readable dates
+// "10:30 pm · Today" / "9:15 pm · Yesterday" / "8:05 pm · 28 Dec", in India time
+const IST = 'Asia/Kolkata';
+const istDay = (d) => d.toLocaleDateString('en-CA', { timeZone: IST });
+export const formatClockTime = (dateVal) => {
+  if (!dateVal) return null;
+  const d = new Date(dateVal);
+  if (isNaN(d)) return null;
+  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST }).replace(/\s?(am|pm)$/i, (m) => ' ' + m.trim().toLowerCase());
+  const today = istDay(new Date()), yest = istDay(new Date(Date.now() - 864e5)), day = istDay(d);
+  const when = day === today ? 'Today' : day === yest ? 'Yesterday'
+    : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: IST, ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+  return { time, when };
+};
+
 const formatRelativeDate = (dateVal) => {
   if (!dateVal) return 'Never';
   const date = new Date(dateVal);
@@ -1351,6 +1365,9 @@ const UserAnalytics = () => {
                 <th className="py-4 px-6 select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('lastActive')}>
                   Last Active {sortField === 'lastActive' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
+                <th className="py-4 px-4 select-none cursor-pointer hover:bg-slate-100/50 whitespace-nowrap" onClick={() => handleSort('lastActive')} title="Clock time the student last opened the app (India time)">
+                  Last Active Time {sortField === 'lastActive' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
+                </th>
                 <th className="py-4 px-4 text-center select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('funnelStage')}>
                   Funnel Stage {sortField === 'funnelStage' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
@@ -1602,6 +1619,20 @@ const UserAnalytics = () => {
                           </div>
                         </td>
 
+                        {/* Last Active Time: clock time, India time */}
+                        <td className="py-4 px-4 whitespace-nowrap" data-last-active-time>
+                          {(() => {
+                            const t = formatClockTime(user.lastActive);
+                            if (!t) return <span className="text-xs text-slate-400">Never</span>;
+                            return (
+                              <div className="flex flex-col leading-tight">
+                                <span className="text-sm font-bold text-slate-800">{t.time}</span>
+                                <span className="text-[11px] font-semibold text-slate-400">{t.when}</span>
+                              </div>
+                            );
+                          })()}
+                        </td>
+
                         {/* Funnel Stage */}
                         <td className="py-4 px-4 text-center">
                           <span className="text-xs font-semibold text-slate-600 capitalize">
@@ -1639,7 +1670,7 @@ const UserAnalytics = () => {
                       {/* Expandable Progress Logs Sub-Row */}
                       {isExpanded && (
                         <tr>
-                          <td colSpan={16} className="py-4 px-8 bg-slate-50/40 border-t border-b border-slate-100">
+                          <td colSpan={18} className="py-4 px-8 bg-slate-50/40 border-t border-b border-slate-100">
                             <UserPaymentsPanel userId={user._id} />
                             {progressById[user._id]?.loading ? (
                               <p className="text-xs font-semibold text-slate-400">Loading progress…</p>
@@ -1656,7 +1687,7 @@ const UserAnalytics = () => {
                 })
               ) : (
                 <tr>
-                  <td colSpan={16} className="py-12 text-center text-slate-400 italic font-medium">
+                  <td colSpan={18} className="py-12 text-center text-slate-400 italic font-medium">
                     No students matched the search and filters query.
                   </td>
                 </tr>
