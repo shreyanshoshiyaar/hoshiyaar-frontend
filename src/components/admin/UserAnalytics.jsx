@@ -1365,8 +1365,8 @@ const UserAnalytics = () => {
                 <th className="py-4 px-6 select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('lastActive')}>
                   Last Active {sortField === 'lastActive' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
-                <th className="py-4 px-4 select-none cursor-pointer hover:bg-slate-100/50 whitespace-nowrap" onClick={() => handleSort('lastActive')} title="Clock time the student last opened the app (India time)">
-                  Last Active Time {sortField === 'lastActive' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
+                <th className="py-4 px-4 select-none cursor-pointer hover:bg-slate-100/50 whitespace-nowrap" onClick={() => handleSort('lastSessionMins')} title="Minutes the student was active in their latest session">
+                  Last Session {sortField === 'lastSessionMins' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
                 </th>
                 <th className="py-4 px-4 text-center select-none cursor-pointer hover:bg-slate-100/50" onClick={() => handleSort('funnelStage')}>
                   Funnel Stage {sortField === 'funnelStage' ? (sortDirection === 'asc' ? '▴' : '▾') : ''}
@@ -1619,15 +1619,15 @@ const UserAnalytics = () => {
                           </div>
                         </td>
 
-                        {/* Last Active Time: clock time, India time */}
-                        <td className="py-4 px-4 whitespace-nowrap" data-last-active-time>
+                        {/* Last Session: minutes active in their latest session */}
+                        <td className="py-4 px-4 whitespace-nowrap" data-last-session>
                           {(() => {
-                            const t = formatClockTime(user.lastActive);
-                            if (!t) return <span className="text-xs text-slate-400">Never</span>;
+                            if (!user.lastSessionMins) return <span className="text-xs text-slate-400">—</span>;
+                            const t = formatClockTime(user.lastSessionEnd);
                             return (
                               <div className="flex flex-col leading-tight">
-                                <span className="text-sm font-bold text-slate-800">{t.time}</span>
-                                <span className="text-[11px] font-semibold text-slate-400">{t.when}</span>
+                                <span className="text-sm font-bold text-slate-800">{formatDuration(user.lastSessionMins)}</span>
+                                {t && <span className="text-[11px] font-semibold text-slate-400">{t.when}</span>}
                               </div>
                             );
                           })()}

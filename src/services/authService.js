@@ -118,6 +118,20 @@ const trackScreen = (path) => {
   } catch (_) {}
 };
 
+// While the app is open and in front of the student, the current screen is sent again every minute, so a long
+// lesson on one screen still counts as one session (Admin → User Analytics "Last Session" minutes).
+if (typeof window !== 'undefined' && !window.__hyHeartbeat) {
+  window.__hyHeartbeat = setInterval(() => {
+    try {
+      if (document.visibilityState !== 'visible' || !lastScreenSent.path) return;
+      if (Date.now() - lastScreenSent.at < 55000) return;
+      if (!localStorage.getItem('token')) return;
+      lastScreenSent = { path: lastScreenSent.path, at: Date.now() };
+      api.post('/api/auth/screen', { path: lastScreenSent.path }, { timeout: 10000 }).catch(() => {});
+    } catch (_) {}
+  }, 60000);
+}
+
 const updateActivity = async (userId, fcmToken, opts) => {
   const appBuild = await getAppBuild();
   return api.post('/api/auth/update-activity', { userId, fcmToken, platform: getPlatform(), ...(appBuild ? { appBuild } : {}) }, opts);
