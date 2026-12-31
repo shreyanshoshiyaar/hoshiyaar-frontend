@@ -2,6 +2,14 @@ import React, { useState } from 'react';
 import heroPoint from '../../assets/images/imageUpload.png';
 import { getApiBase } from '../../utils/apiBase.js';
 
+// Uploads are admin-only on the server: send the admin's login
+const authHeaders = () => {
+  let t = null;
+  try { t = sessionStorage.getItem('adminToken') || JSON.parse(localStorage.getItem('user') || 'null')?.token || localStorage.getItem('token'); } catch (_) {}
+  return t ? { Authorization: `Bearer ${t}` } : {};
+};
+
+
 const API_BASE = getApiBase();
 
 export default function UploadTest() {
@@ -54,6 +62,7 @@ export default function UploadTest() {
           
           const res = await fetch(`${API_BASE}/api/upload/images`, {
             method: 'POST',
+            headers: authHeaders(),
             body: form,
           });
           const data = await res.json();
@@ -94,6 +103,7 @@ export default function UploadTest() {
         form.append('folder', 'hoshiyaar-test');
         const res = await fetch(`${API_BASE}${many ? '/api/upload/images' : '/api/upload/image'}`, {
           method: 'POST',
+          headers: authHeaders(),
           body: form,
         });
         const data = await res.json();
