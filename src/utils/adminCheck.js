@@ -21,7 +21,7 @@ export const isUserAdmin = (user) => {
     return true;
   }
 
-  const adminUsernames = ['Host', 'hostcbse', 'AKSHITRAVULA', 'AKSHIT', 'SB10', 'Nidhi sekhri'];
+  const adminUsernames = ['Host', 'AKSHITRAVULA', 'AKSHIT', 'SB10', 'Nidhi sekhri'];
   if (user.username && adminUsernames.includes(user.username)) {
     return true;
   }

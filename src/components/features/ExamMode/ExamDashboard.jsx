@@ -43,7 +43,7 @@ const ExamDashboard = ({
   const cleanPhone = String(user?.phone || '').replace(/\D/g, '');
   const isAdmin = user?.role === 'admin' || 
                   ['9867735936', '7021970672', '9820277252', '8310532323'].some(p => cleanPhone.endsWith(p)) || 
-                  ['Host', 'hostcbse', 'AKSHITRAVULA', 'AKSHIT', 'SB10', 'Nidhi sekhri'].includes(user?.username) ||
+                  ['Host', 'AKSHITRAVULA', 'AKSHIT', 'SB10', 'Nidhi sekhri'].includes(user?.username) ||
                   sessionStorage.getItem('isAdmin') === 'true';
 
   const fetchAvailableExamChapters = async () => {

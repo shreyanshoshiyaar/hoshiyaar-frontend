@@ -262,7 +262,7 @@ export default function StoryMode() {
   const isAdmin = Boolean(
     user?.role === 'admin' || 
     user?.role === 'master' || 
-    ['Host', 'hostcbse', 'AKSHITRAVULA', 'AKSHIT', 'SB10', 'Nidhi sekhri'].includes(user?.username) || 
+    ['Host', 'AKSHITRAVULA', 'AKSHIT', 'SB10', 'Nidhi sekhri'].includes(user?.username) || 
     ['9867735936', '7021970672', '9820277252', '8310532323'].some(p => String(user?.phone || '').replace(/\D/g, '').endsWith(p))
   );
 
