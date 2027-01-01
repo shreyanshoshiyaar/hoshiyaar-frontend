@@ -1,10 +1,12 @@
 import React from 'react';
 import { useAccess, trialTerms } from '../../context/AccessContext.jsx';
+import { usePolicyPrices, PASS_END_TEXT } from './usePolicyPrices.js';
 import { useNavigate } from 'react-router-dom';
 import BackButton from '../ui/BackButton.jsx';
 
 const TermsConditions = () => {
   const terms = trialTerms(useAccess()?.access);
+  const price = usePolicyPrices();
   const navigate = useNavigate();
 
   const handleBack = () => {
@@ -47,7 +49,7 @@ const TermsConditions = () => {
         <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-xs border border-gray-200 p-6 sm:p-10 md:p-14">
           <div className="mb-8 pb-6 border-b border-gray-100">
             <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">Terms and Conditions</h2>
-            <p className="text-xs text-gray-500 mt-1">Last Updated: November 2026 • Effective Date: November 7, 2026</p>
+            <p className="text-xs text-gray-500 mt-1">Last Updated: January 2027 • Effective Date: January 1, 2027</p>
           </div>
 
         {/* Content */}
@@ -89,7 +91,7 @@ const TermsConditions = () => {
               <span>Services & Curriculum Structure</span>
             </h2>
             <p>
-              Hoshiyaar provides interactive, story-driven curriculum content aligned with NCERT and CBSE science standards. Our offerings include:
+              Hoshiyaar provides interactive, story-driven curriculum content aligned with NCERT and CBSE standards for Science and Social Science, along with a separate Bhagavad Gita world of story lessons. Our offerings include:
             </p>
             <ul className="list-disc pl-5 space-y-2 text-gray-600">
               <li><strong>Interactive Story Lessons:</strong> Multi-step concept breakdowns, diagrams, and illustrative examples.</li>
@@ -107,16 +109,23 @@ const TermsConditions = () => {
             </h2>
             <div className="bg-indigo-50/70 border border-indigo-200/90 rounded-2xl p-4 space-y-2 text-indigo-950">
               <p className="font-bold text-sm">
-                ⚡ One simple pass — no subscriptions, no auto-renewal
+                ⚡ Simple one-time passes — no subscriptions, no auto-renewal
               </p>
               <p className="text-xs leading-relaxed text-indigo-900">
-                Every learner starts with a free trial. After the trial, a one-time HoshiYaar Pro pass unlocks every lesson for a fixed period.
+                Every learner starts with free lessons. After that, a one-time pass unlocks a subject until the end date shown at checkout.
               </p>
             </div>
             <ul className="list-disc pl-5 space-y-2 text-gray-600">
-              <li><strong>Free Trial:</strong> The free trial starts with the learner's first lesson and ends after <strong>{terms.hours} hours or {terms.lessons} lessons, whichever comes first</strong>. A guest (not signed in) can play up to {terms.guestLessons} lessons and then needs to create a free account to continue the trial. One free trial is available per learner and per device. Lessons played during the trial stay open afterwards.</li>
-              <li><strong>HoshiYaar Pro Pass:</strong> A one-time payment of <strong>₹99</strong> (or the price shown at checkout) unlocks every lesson in every chapter for <strong>180 days</strong> from the time of payment. The pass belongs to the learner's account and works on both the website and the Android app.</li>
-              <li><strong>One Pass at a Time:</strong> A new pass can be bought only after the current pass has ended.</li>
+              <li><strong>Free Lessons:</strong> Every learner gets a number of free lessons in each subject (the number is shown in the app). There is no time limit on the free lessons. A guest (not signed in) can play up to {terms.guestLessons} lessons and then needs to create a free account to continue. One set of free lessons is available per learner and per device. Lessons played for free stay open afterwards.</li>
+              <li><strong>Passes:</strong> A one-time payment unlocks every lesson and chapter exam in a subject until <strong>{PASS_END_TEXT}</strong> (or the end date shown at checkout):
+                <ul className="list-[circle] pl-5 mt-2 space-y-1">
+                  <li>Science Pass: <strong>₹{price.science}</strong></li>
+                  <li>SST (Social Science) Pass: <strong>₹{price.sst}</strong></li>
+                  <li>Science + SST Pass: <strong>₹{price.bundle}</strong></li>
+                  <li>Gita: <strong>₹{price.gita} per chapter</strong>, yours with no end date</li>
+                </ul>
+                The price shown at checkout is the price you pay. A pass belongs to the learner's account and works on both the website and the Android app.</li>
+              <li><strong>One Pass at a Time:</strong> A new pass for the same subject can be bought only after the current one has ended.</li>
               <li><strong>No Auto-Renewal:</strong> The pass is never renewed or charged again automatically. When it ends, access to lessons not yet played returns to the free state; played lessons stay open.</li>
               <li><strong>Price Changes:</strong> Prices may change from time to time. A change never affects a pass that has already been bought.</li>
             </ul>
@@ -145,10 +154,10 @@ const TermsConditions = () => {
               <span>Payment Processing & Security</span>
             </h2>
             <p>
-              Payments on the website are processed by our payment gateway partner, <strong>Razorpay Software Private Limited</strong> ("Razorpay"). Purchases in the Android app are processed by <strong>Google Play</strong> under Google Play's terms, and appear on your Google Play order history.
+              Payments on the website are processed by our payment gateway partner, <strong>Razorpay Software Private Limited</strong> ("Razorpay"). In the Android app you can choose to pay with <strong>Google Play</strong> (under Google Play's terms; these appear in your Google Play order history) or with Razorpay.
             </p>
             <ul className="list-disc pl-5 space-y-2 text-gray-600">
-              <li>Website payment methods include UPI (Google Pay, PhonePe, Paytm, BHIM), Indian Debit & Credit Cards (RuPay, Visa, MasterCard), and Internet Banking. In the app, the methods offered are those available in your Google Play account.</li>
+              <li>Website payment methods include UPI (Google Pay, PhonePe, Paytm, BHIM), Indian Debit & Credit Cards (RuPay, Visa, MasterCard), and Internet Banking. In the app, if you choose Google Play, the methods offered are those available in your Google Play account; if you choose Razorpay, the same methods as on the website.</li>
               <li>The pass is activated only after the payment is confirmed with Razorpay or Google Play. A payment that is still pending (for example a slow UPI payment) activates the pass as soon as it completes.</li>
               <li>Hoshiyaar does not store, collect, or have access to sensitive payment information, including card numbers, CVV codes, net banking passwords, or UPI PINs. This information is handled entirely by Razorpay or Google Play.</li>
             </ul>
@@ -162,7 +171,7 @@ const TermsConditions = () => {
             </h2>
             <p>Users and learners agree not to:</p>
             <ul className="list-disc pl-5 space-y-2 text-gray-600">
-              <li>Share, transfer, or resell user accounts or Pro passes to third parties.</li>
+              <li>Share, transfer, or resell user accounts or passes to third parties.</li>
               <li>Create multiple accounts or reset devices to obtain additional free trials.</li>
               <li>Record, scrape, crawl, download, or systematically extract question banks, storylines, illustrations, or audio content from the Platform.</li>
               <li>Attempt to bypass security features, payment verification systems, or paywalls.</li>
