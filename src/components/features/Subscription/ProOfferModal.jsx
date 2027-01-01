@@ -181,6 +181,9 @@ function ParentOffer({ world, isOpen, onClose, access }) {
   const was = Number(sst ? access?.sst?.originalPrice : access?.plan?.discountedFrom) || 0;
   const days = Number(sst ? access?.sst?.durationDays : access?.plan?.durationDays) || 180;
   const months = Math.max(1, Math.round(days / 30));
+  // Exam Pass: the pass ends on a set date (Admin → Payments), so say "till 31 Mar" and not "N months"
+  const until = (sst ? access?.sst?.passUntil : access?.plan?.passUntil) || null;
+  const untilText = until ? `till ${new Date(until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}` : '';
   const lessonsDone = sst
     ? (Number(access?.sst?.trialLessonsUsed) || (access?.sst?.playedModuleIds || []).length || 0)
     : (Number(access?.lessonsUsed) || 0);
@@ -193,7 +196,7 @@ function ParentOffer({ world, isOpen, onClose, access }) {
   const unlock = () => { onClose?.(); navigate(T.path); };
   const ask = () => {
     funnelEvent(T.ask);
-    askParentOnWhatsApp({ world, lessonsDone, price, months });
+    askParentOnWhatsApp({ world, lessonsDone, price, months, until: until || '' });
   };
 
   return (
@@ -234,7 +237,7 @@ function ParentOffer({ world, isOpen, onClose, access }) {
               <span className="text-[44px] font-black leading-none bg-gradient-to-b from-[#FEF3C7] to-[#FBBF24] bg-clip-text text-transparent">₹{price}</span>
               {was > price && <span className="mb-1.5 text-[18px] font-bold leading-none text-white/55 line-through decoration-[#F87171] decoration-[2.5px]">₹{was}</span>}
             </div>
-            <p className={`mt-1 text-[13px] font-bold ${T.soft}`}>{T.product} · {months} months · all {T.subject} chapters</p>
+            <p className={`mt-1 text-[13px] font-bold ${T.soft}`}>{T.product} · {untilText || `${months} months`} · all {T.subject} chapters</p>
 
             <div className="mt-3 mx-auto w-fit flex flex-col gap-1.5 text-left">
               <span className="flex items-center gap-2 text-[13px] font-bold text-white/90"><Tick />Every lesson, as many times as you like</span>

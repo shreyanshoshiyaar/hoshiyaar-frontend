@@ -129,7 +129,7 @@ export default function SstLanding({ isMobile = true }) {
             <div data-sst-pass="offer" className="mt-4 rounded-[18px] bg-gradient-to-br from-[#06303A] via-[#0E4B5A] to-[#13697D] px-4 py-4 ring-2 ring-[#2E1F0A] shadow-[0_4px_0_0_rgba(46,31,10,0.8)]">
               <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#F6CB1C]">SST Pass</p>
               <p className="mt-1 text-[17px] font-black text-white leading-snug">
-                {Number(sst.freeLessons) > 0 ? `Your first ${sst.freeLessons} lessons are free. ` : ''}Unlock every SST chapter for 6 months.
+                {Number(sst.freeLessons) > 0 ? `Your first ${sst.freeLessons} lessons are free. ` : ''}{`Unlock every SST chapter ${sst.passUntil ? `till ${new Date(sst.passUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}` : 'for 6 months'}.`}
               </p>
               <button
                 type="button"

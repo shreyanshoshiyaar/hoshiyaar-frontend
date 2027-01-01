@@ -28,7 +28,9 @@ export default function ProPlanCard({ className = '' }) {
   const name = sst ? 'SST Pass' : 'HoshiYaar Science Pro';
   const pro = sst ? 'SST Pass' : 'Pro';
 
-  let status = sst ? 'Unlock every SST lesson for 6 months' : 'Unlock every lesson for 6 months';
+  const until = (sst ? liveAccess?.sst?.passUntil : liveAccess?.plan?.passUntil) || null;
+  const term = until ? `till ${new Date(until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}` : 'for 6 months';
+  let status = sst ? `Unlock every SST lesson ${term}` : `Unlock every lesson ${term}`;
   if (access?.state === 'open' && sst) status = 'Every SST lesson is open';
   else if (access?.state === 'pass') status = `${pro} active · ${passTimeLeft(access, now)?.text || `till ${formatDate(access.passExpiresAt)}`}`;
   else if (access?.state === 'trial_ended') status = `Free trial ended · unlock for ₹${Number(access?.plan?.amount) || 99}`;

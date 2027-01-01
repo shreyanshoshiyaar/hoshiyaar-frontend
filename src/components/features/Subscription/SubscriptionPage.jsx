@@ -189,9 +189,10 @@ export default function SubscriptionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?._id]);
 
+  const passEnd = access?.plan?.passUntil ? new Date(access.plan.passUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) : '';
   const faqList = [
-    ['Does the pass renew automatically?', `No. It is a one-time payment of ₹${plan.amount} for 6 months. Nothing is charged again unless you choose to buy another pass.`],
-    ['What happens after 6 months?', 'Lessons you played stay open. Once your pass ends, you can buy a new one to unlock everything again.'],
+    ['Does the pass renew automatically?', `No. It is a one-time payment of ₹${plan.amount} ${passEnd ? `till ${passEnd}` : 'for 6 months'}. Nothing is charged again unless you choose to buy another pass.`],
+    [passEnd ? `What happens after ${passEnd}?` : 'What happens after 6 months?', 'Lessons you played stay open. Once your pass ends, you can buy a new one to unlock everything again.'],
     ['Will I lose my progress?', 'Never. Your stars, streaks and completed lessons stay with your account on every device.'],
     ['How can I pay?', 'In the Android app, through Google Play. On the website, through Razorpay with UPI, cards or netbanking.'],
   ];
